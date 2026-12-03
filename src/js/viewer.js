@@ -8,7 +8,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('../../vendor/pdfjs/pdf.worker.
 const CMAP_URL = new URL('../../vendor/pdfjs/cmaps/', import.meta.url).href;
 const FONT_URL = new URL('../../vendor/pdfjs/standard_fonts/', import.meta.url).href;
 
-const { DocModel, PdfEdit, PageOps } = window;
+const { DocModel, PdfEdit, PageOps, ZoomAnchor } = window;
 
 export const OPS = pdfjsLib.OPS; // codes d'opérateurs PDF.js (aimantation des mesures)
 export const CSS_100 = 4 / 3; // 100 % = 96 dpi
@@ -77,6 +77,13 @@ export async function openDocument(doc) {
 
   let scrollRaf = 0;
   r.viewer.addEventListener('scroll', () => {
+    // translation positive du zoom ancré (vide en haut / à gauche) : reconvertie en défilement dès que l'on défile (même rendu à l'écran)
+    const pan = r.pan;
+    if (pan && ((pan[0] > 0 && r.viewer.scrollLeft > 0) || (pan[1] > 0 && r.viewer.scrollTop > 0))) {
+      const mx = pan[0] > 0 ? Math.min(pan[0], r.viewer.scrollLeft) : 0, my = pan[1] > 0 ? Math.min(pan[1], r.viewer.scrollTop) : 0;
+      setPan(doc, pan[0] - mx, pan[1] - my);
+      r.viewer.scrollLeft -= mx; r.viewer.scrollTop -= my;
+    }
     if (r.view.classList.contains('active') && r.viewer.clientHeight) r.scrollTop = r.viewer.scrollTop;
     cancelAnimationFrame(scrollRaf);
     scrollRaf = requestAnimationFrame(() => updateCurrentPage(doc));
@@ -87,7 +94,7 @@ export async function openDocument(doc) {
   r.viewer.addEventListener('wheel', (ev) => {
     if (ev.ctrlKey) { // Ctrl+molette : zoom (tous les modes)
       ev.preventDefault();
-      setZoom(doc, doc.view.zoom * (ev.deltaY < 0 ? 1.1 : 1 / 1.1), ev);
+      setZoom(doc, doc.view.zoom * ZoomAnchor.wheelFactor(ev.deltaY, ev.deltaMode), ev); // molette : 10 % par cran ; pincement : continu
       return;
     }
     if (doc.view.mode === 'single') onSingleWheel(doc, ev);
@@ -394,20 +401,54 @@ function applyScale(doc) {
   bus.emit('zoom', doc);
 }
 
+// Largeur naturelle du contenu (pages affichées + marges), même plus étroite que la fenêtre (le conteneur, lui, s'étire à sa largeur).
+function contentWidth(doc) {
+  const recs = rt(doc).pages.filter((p) => !p.div.classList.contains('off'));
+  if (!recs.length) return 0;
+  if (doc.view.spread !== 2) return Math.max(...recs.map((p) => p.div.offsetWidth)) + 2 * PAD;
+  const col = (k) => Math.max(0, ...recs.filter((p) => p.index % 2 === k).map((p) => p.div.offsetWidth));
+  return col(0) + col(1) + GAP + 2 * PAD;
+}
+
+// Translation du contenu (zoom ancré quand le défilement ne suffit pas : voir ZoomAnchor.resolveAxis). Remise à zéro par fit / modes.
+function setPan(doc, tx, ty) {
+  const R = rt(doc);
+  R.pan = [tx || 0, ty || 0];
+  R.pagesEl.style.transform = tx || ty ? `translate(${tx || 0}px, ${ty || 0}px)` : '';
+}
+
+// anchor : événement (clientX / clientY) dont le point du document doit rester sous le curseur ; sans lui, le centre de la fenêtre.
+// Ancrage sur la PAGE sous le curseur (src/zoom-anchor.js) : exact malgré les marges fixes, les espaces entre pages et le centrage.
 export function setZoom(doc, next, anchor, keepFit) {
   next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, next));
   if (!keepFit) doc.view.fit = null;
   if (Math.abs(next - doc.view.zoom) < 1e-4) { bus.emit('zoom', doc); return; }
   const v = rt(doc).viewer;
   const r = v.getBoundingClientRect();
-  const mx = anchor ? anchor.clientX - r.left : v.clientWidth / 2;
-  const my = anchor ? anchor.clientY - r.top : v.clientHeight / 2;
-  const fx = (v.scrollLeft + mx) / v.scrollWidth;
-  const fy = (v.scrollTop + my) / v.scrollHeight;
+  const m = anchor ? [anchor.clientX, anchor.clientY] : [r.left + v.clientWidth / 2, r.top + v.clientHeight / 2];
+  const recs = rt(doc).pages || [];
+  const k = ZoomAnchor.pickRect(m, recs.map((p) => p.div.getBoundingClientRect()));
+  const rec = k >= 0 ? recs[k] : null;
+  const s0 = doc.view.zoom;
+  const b0 = rec && rec.div.getBoundingClientRect();
+  const fx = (v.scrollLeft + m[0] - r.left) / v.scrollWidth; // repli (aucune page affichée) : fraction du défilement
+  const fy = (v.scrollTop + m[1] - r.top) / v.scrollHeight;
   doc.view.zoom = next;
   applyScale(doc);
-  v.scrollLeft = fx * v.scrollWidth - mx;
-  v.scrollTop = fy * v.scrollHeight - my;
+  if (rec) {
+    const b1 = rec.div.getBoundingClientRect(); // nouvelle mise en page, défilement et translation inchangés
+    const k1 = b0.width > 0 ? b1.width / b0.width : next / s0; // rapport réellement appliqué (arrondis de la mise en page compris)
+    const d = ZoomAnchor.scrollDelta(m, [b0.left, b0.top], 1, [b1.left, b1.top], k1);
+    const R = rt(doc), pe = R.pagesEl, pan = R.pan || [0, 0];
+    const x = ZoomAnchor.resolveAxis({ s: v.scrollLeft, t: pan[0], d: d[0], W: contentWidth(doc), C: v.clientWidth, centered: true });
+    const y = ZoomAnchor.resolveAxis({ s: v.scrollTop, t: pan[1], d: d[1], W: pe.offsetHeight, C: v.clientHeight, centered: false });
+    setPan(doc, x.t, y.t);
+    v.scrollLeft = x.s;
+    v.scrollTop = y.s;
+  } else {
+    v.scrollLeft = fx * v.scrollWidth - (m[0] - r.left);
+    v.scrollTop = fy * v.scrollHeight - (m[1] - r.top);
+  }
 }
 
 // Pages visibles ensemble (1 ou 2 selon la disposition) autour de la page courante.
@@ -435,6 +476,7 @@ export function fit(doc, kind, cap) {
   }
   if (cap) s = Math.min(s, cap);
   doc.view.fit = kind;
+  setPan(doc, 0, 0); // ajustement : contenu recentré (aucune translation de zoom ancré)
   setZoom(doc, s, null, true);
 }
 
@@ -464,6 +506,7 @@ export function rotateView(doc, delta) {
 
 function applyMode(doc) {
   const r = rt(doc);
+  if (r.pagesEl) setPan(doc, 0, 0);
   r.pagesEl.classList.toggle('two', doc.view.spread === 2);
   const single = doc.view.mode === 'single';
   const visible = new Set(single ? spreadPages(doc).map((p) => p.index) : r.pages.map((p) => p.index));

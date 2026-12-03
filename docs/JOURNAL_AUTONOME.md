@@ -29,3 +29,19 @@ Branche `orical-cotes-accroches-blocs` (depuis `main`, 116a012 = 1.5.0). Rien n'
 - Dérogation au protocole du dépôt (« attendre le go » après chaque sous-étape, push après chaque commit) : le prompt de l'utilisateur
   demande d'enchaîner sans validation et interdit tout push : phases enchaînées, un commit par phase, aucun push.
 - Le prompt lui-même (`PROMPT_CLAUDE_CODE_ORICAL.md`, à la racine, non suivi) contient le nom de l'utilisateur : il n'est jamais commité.
+
+## Phase 1 : zoom Ctrl+molette ancré sur le curseur
+
+- Cause : `viewer.setZoom` gardait la FRACTION du défilement (`scrollLeft / scrollWidth`) : faux dès qu'il y a des marges fixes (18 px),
+  des espaces entre pages (14 px) ou une page centrée plus étroite que la fenêtre.
+- `src/zoom-anchor.js` (pur) : `scrollDelta` (le point de la PAGE sous le curseur, mesuré avant / après la mise en page, reste sous le
+  curseur), `pickRect` (page sous le curseur, sinon la plus proche), `wheelFactor`, `resolveAxis`.
+- Quand le défilement ne suffit pas (page plus petite que la fenêtre, ex. plan A0 en « page entière » ; point près du bord du document), le
+  contenu est translaté (`transform` du conteneur des pages) : page plus petite que la fenêtre → elle reste entièrement visible (borne,
+  point gardé tant que possible) ; jamais de partie haute / gauche inaccessible ; translation reconvertie en défilement dès que l'on défile
+  et remise à zéro par « Largeur » / « Page entière » et les changements de mode.
+- Facteur : 10 % par cran (inchangé) ; molette à 120 px par cran = un cran ; pavé tactile (pincement, que Chromium envoie comme Ctrl+molette
+  à petits deltas) : continu, 100 px = un cran ; bornes inchangées 25 % - 500 % (MIN_SCALE / MAX_SCALE du visionneur). Pas de geste tactile
+  d'écran dédié (non présent dans l'application).
+- Tests : `test-zoom-anchor` (23, dont une contre-épreuve sur l'ancienne méthode), `test-zoom-ui` (16 : molette réelle CDP, continu, coin de
+  page, page par page, zoom arrière, boutons « Largeur » / « Zoom avant », borne) ; `test-pan-ui` (36) vert. Ajoutés à `npm test` / `test:ui`.
