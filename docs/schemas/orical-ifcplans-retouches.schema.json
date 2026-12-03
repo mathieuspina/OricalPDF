@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orical.app/schemas/orical-ifcplans-retouches.schema.json",
+  "title": "Retouches Orical PDF pour ifcplans (orical-ifcplans-retouches v1)",
+  "description": "Fichier <nom-du-pdf>_retouches.json (UTF-8) ou objet OricalPDFState.retouches. Contrat : docs/FORMAT_ECHANGE_ORICAL_IFCPLANS.md (§ 9). Contraintes non exprimables ici, vérifiées par les tests : bbox avec x0 < x1 et y0 < y1.",
+  "type": "object",
+  "required": ["format", "version", "ops"],
+  "properties": {
+    "format": { "const": "orical-ifcplans-retouches" },
+    "version": { "const": 1 },
+    "app": { "type": "string" },
+    "exportedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$" },
+    "source": {
+      "type": "object",
+      "properties": {
+        "pdf": { "type": "string" },
+        "hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "pages": { "type": "integer", "minimum": 1 },
+        "stateVersion": { "type": "integer", "minimum": 1 },
+        "affaire": { "type": "string" }
+      }
+    },
+    "ops": { "type": "array", "items": { "$ref": "#/$defs/op" } }
+  },
+  "$defs": {
+    "point": {
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }],
+      "items": false,
+      "minItems": 2
+    },
+    "bbox": {
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }, { "type": "number" }, { "type": "number" }],
+      "items": false,
+      "minItems": 4
+    },
+    "stableId": { "type": "string", "pattern": "^[A-Za-z0-9_:.-]+$" },
+    "optStableId": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/stableId" }] },
+    "page": { "type": "integer", "minimum": 1 },
+    "blocId": { "type": "string", "minLength": 1 },
+    "editId": { "type": "integer", "minimum": 1 },
+    "position": {
+      "type": "object",
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "rot": { "type": "number" },
+        "tip": { "$ref": "#/$defs/point" },
+        "p1": { "$ref": "#/$defs/point" },
+        "p2": { "$ref": "#/$defs/point" },
+        "offset": { "type": "number" },
+        "textOffset": { "$ref": "#/$defs/point" },
+        "points": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+        "cx": { "type": "number" },
+        "cy": { "type": "number" },
+        "w": { "type": "number" },
+        "h": { "type": "number" }
+      }
+    },
+    "op": {
+      "type": "object",
+      "required": ["op"],
+      "properties": {
+        "op": { "enum": ["deleteBloc", "moveBloc", "scaleBloc", "delete", "move", "edit", "add"] }
+      },
+      "allOf": [
+        { "if": { "properties": { "op": { "const": "deleteBloc" } } }, "then": { "$ref": "#/$defs/deleteBloc" } },
+        { "if": { "properties": { "op": { "const": "moveBloc" } } }, "then": { "$ref": "#/$defs/moveBloc" } },
+        { "if": { "properties": { "op": { "const": "scaleBloc" } } }, "then": { "$ref": "#/$defs/scaleBloc" } },
+        { "if": { "properties": { "op": { "const": "delete" } } }, "then": { "$ref": "#/$defs/delete" } },
+        { "if": { "properties": { "op": { "const": "move" } } }, "then": { "$ref": "#/$defs/move" } },
+        { "if": { "properties": { "op": { "const": "edit" } } }, "then": { "$ref": "#/$defs/edit" } },
+        { "if": { "properties": { "op": { "const": "add" } } }, "then": { "$ref": "#/$defs/add" } }
+      ]
+    },
+    "blocBase": {
+      "type": "object",
+      "required": ["op", "id", "page"],
+      "properties": {
+        "id": { "$ref": "#/$defs/blocId" },
+        "sourceId": { "$ref": "#/$defs/optStableId" },
+        "page": { "$ref": "#/$defs/page" }
+      }
+    },
+    "deleteBloc": { "$ref": "#/$defs/blocBase" },
+    "moveBloc": {
+      "allOf": [{ "$ref": "#/$defs/blocBase" }],
+      "required": ["from", "to", "delta"],
+      "properties": {
+        "from": { "type": "object", "required": ["bbox"], "properties": { "bbox": { "$ref": "#/$defs/bbox" }, "origin": { "$ref": "#/$defs/point" } } },
+        "to": { "type": "object", "required": ["bbox"], "properties": { "bbox": { "$ref": "#/$defs/bbox" }, "origin": { "$ref": "#/$defs/point" } } },
+        "delta": { "$ref": "#/$defs/point" }
+      }
+    },
+    "scaleBloc": {
+      "allOf": [{ "$ref": "#/$defs/blocBase" }],
+      "required": ["from", "to", "factor", "around"],
+      "properties": {
+        "from": { "type": "object", "required": ["bbox"], "properties": { "bbox": { "$ref": "#/$defs/bbox" } } },
+        "to": { "type": "object", "required": ["bbox"], "properties": { "bbox": { "$ref": "#/$defs/bbox" } } },
+        "factor": {
+          "type": "array",
+          "prefixItems": [{ "type": "number", "exclusiveMinimum": 0 }, { "type": "number", "exclusiveMinimum": 0 }],
+          "items": false,
+          "minItems": 2
+        },
+        "around": { "$ref": "#/$defs/point" }
+      }
+    },
+    "editBase": {
+      "type": "object",
+      "required": ["op", "kind", "id", "page"],
+      "properties": {
+        "kind": { "type": "string", "minLength": 1 },
+        "id": { "$ref": "#/$defs/editId" },
+        "stableId": { "$ref": "#/$defs/optStableId" },
+        "page": { "$ref": "#/$defs/page" },
+        "blocId": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/blocId" }] }
+      }
+    },
+    "delete": { "$ref": "#/$defs/editBase" },
+    "move": {
+      "allOf": [{ "$ref": "#/$defs/editBase" }],
+      "required": ["from", "to"],
+      "properties": { "from": { "$ref": "#/$defs/position" }, "to": { "$ref": "#/$defs/position" } }
+    },
+    "edit": {
+      "allOf": [{ "$ref": "#/$defs/editBase" }],
+      "required": ["changes"],
+      "properties": { "changes": { "type": "object", "minProperties": 1 } }
+    },
+    "add": {
+      "allOf": [{ "$ref": "#/$defs/editBase" }],
+      "required": ["object"],
+      "properties": { "object": { "type": "object", "required": ["type"] } }
+    }
+  }
+}

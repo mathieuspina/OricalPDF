@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orical.app/schemas/orical-pdf-state-v2.schema.json",
+  "title": "OricalPDFState v2",
+  "description": "État JSON embarqué dans un PDF Orical (catalogue /OricalPDF, flux /Type /OricalPDFState /V 2). Contrat : docs/FORMAT_ECHANGE_ORICAL_IFCPLANS.md (§ 5 à 8). Contraintes non exprimables ici, vérifiées par les tests : points = [p1, p2] pour chaque m-dim, bbox avec x0 < x1 et y0 < y1, page <= pages.",
+  "type": "object",
+  "required": ["v", "pages", "edits", "blocs", "nextId", "measure"],
+  "properties": {
+    "v": { "const": 2 },
+    "app": { "type": "string" },
+    "pages": { "type": "integer", "minimum": 1 },
+    "edits": { "type": "array", "items": { "$ref": "#/$defs/edit" } },
+    "blocs": { "type": "array", "items": { "$ref": "#/$defs/bloc" } },
+    "nextId": { "type": "integer", "minimum": 1 },
+    "measure": {
+      "type": "object",
+      "properties": {
+        "scales": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+          "additionalProperties": { "$ref": "#/$defs/scale" }
+        },
+        "unit": { "enum": ["mm", "cm", "m"] },
+        "precision": { "type": "integer", "minimum": 0, "maximum": 6 }
+      }
+    },
+    "numbering": { "type": "array" },
+    "streams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["i", "hash"],
+        "properties": {
+          "i": { "type": "integer", "minimum": 0 },
+          "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "added": { "type": "object" }
+        }
+      }
+    },
+    "images": { "type": "object" },
+    "fields": { "type": "array", "items": { "type": "string" } },
+    "retouches": {
+      "anyOf": [
+        { "type": "null" },
+        { "$ref": "orical-ifcplans-retouches.schema.json" }
+      ]
+    }
+  },
+  "$defs": {
+    "number": { "type": "number" },
+    "point": {
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }],
+      "items": false,
+      "minItems": 2
+    },
+    "bbox": {
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }, { "type": "number" }, { "type": "number" }],
+      "items": false,
+      "minItems": 4
+    },
+    "color": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "number", "minimum": 0, "maximum": 1 }
+      ],
+      "items": false,
+      "minItems": 3
+    },
+    "stableId": { "type": "string", "pattern": "^[A-Za-z0-9_:.-]+$" },
+    "scale": {
+      "type": "object",
+      "required": ["mmPerPt"],
+      "properties": {
+        "mmPerPt": { "type": "number", "exclusiveMinimum": 0 },
+        "source": { "enum": ["ratio", "calibration", "bloc", "page"] },
+        "ratio": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "unit": { "const": "mm" }
+      }
+    },
+    "edit": {
+      "type": "object",
+      "required": ["type", "id", "page"],
+      "properties": {
+        "type": { "type": "string", "minLength": 1 },
+        "id": { "type": "integer", "minimum": 1 },
+        "page": { "type": "integer", "minimum": 1 },
+        "stableId": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/stableId" }] },
+        "blocId": { "anyOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }] }
+      },
+      "if": { "properties": { "type": { "const": "m-dim" } } },
+      "then": { "$ref": "#/$defs/mdim" }
+    },
+    "mdim": {
+      "type": "object",
+      "required": ["type", "id", "page", "p1", "p2", "points", "offset", "orientation"],
+      "properties": {
+        "type": { "const": "m-dim" },
+        "p1": { "$ref": "#/$defs/point" },
+        "p2": { "$ref": "#/$defs/point" },
+        "points": {
+          "type": "array",
+          "prefixItems": [{ "$ref": "#/$defs/point" }, { "$ref": "#/$defs/point" }],
+          "items": false,
+          "minItems": 2
+        },
+        "offset": { "type": "number" },
+        "orientation": { "enum": ["horizontal", "vertical", "aligned"] },
+        "scale": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/scale" }] },
+        "textOverride": { "type": ["string", "null"] },
+        "lockedText": { "type": ["string", "null"] },
+        "textOffset": { "$ref": "#/$defs/point" },
+        "style": {
+          "type": "object",
+          "properties": {
+            "size": { "type": "number", "exclusiveMinimum": 0 },
+            "color": { "$ref": "#/$defs/color" },
+            "width": { "type": "number", "exclusiveMinimum": 0 },
+            "tick": { "enum": ["arrow", "tick", "dot"] },
+            "extGap": { "type": "number", "minimum": 0 },
+            "extOver": { "type": "number", "minimum": 0 }
+          }
+        },
+        "size": { "type": "number", "exclusiveMinimum": 0 },
+        "color": { "$ref": "#/$defs/color" },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "label": { "type": "string" }
+      }
+    },
+    "bloc": {
+      "type": "object",
+      "required": ["id", "page", "bbox", "label", "kind"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "sourceId": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/stableId" }] },
+        "page": { "type": "integer", "minimum": 1 },
+        "bbox": { "$ref": "#/$defs/bbox" },
+        "label": { "type": "string" },
+        "kind": { "enum": ["detail", "vue", "coupe", "cartouche", "calepin", "autre"] },
+        "scale": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/scale" }] },
+        "xobject": { "type": ["string", "null"], "pattern": "^/?[^\\s/()<>\\[\\]{}%]+$" },
+        "origin": { "$ref": "#/$defs/point" }
+      }
+    }
+  }
+}
