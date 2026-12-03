@@ -3,6 +3,14 @@
 Une ligne par fonction importante. Les dates sont celles du dépôt. Les versions 0.x sont des versions de travail.
 Pour la mise à jour d'un poste, voir [RELEASING.md](RELEASING.md#mettre-à-jour-un-poste).
 
+## Non publié — en préparation (branche orical-cotes-accroches-blocs)
+- Zoom Ctrl+molette ancré sur le point sous le pointeur.
+- Accroches aux objets (extrémité, milieu, intersection, perpendiculaire, centre, quadrant…), F3 ; Ortho F8 ; barre d'état.
+- Cote associative en 3 clics : orientation automatique ou H / V / A, poignées (points, décalage, texte), texte forcé par double-clic, valeur à l'échelle de la cote, du bloc ou de la page.
+- Blocs (détails, vues, cartouches) : sélection, déplacement, mise à l'échelle, suppression avec leurs annotations, création par rectangle, échelle propre (calibrage « Appliquer à »).
+- Retouches pour ifcplans : Document > Exporter > « Retouches ifcplans » (<nom>_retouches.json), aussi embarquées dans le PDF modifiable.
+- État modifiable v2 (contrat Orical PDF / ifcplans, schémas JSON dans docs/schemas) ; les PDF modifiables v1 s'ouvrent toujours (migration).
+
 ## 1.5.0 — 2026-11-26
 - Impression : un document part toujours en UNE seule tâche (agrafage, recto-verso et copies corrects, même avec des pages de formats ou d'orientations différents).
 - Numérotation des pages : option « Fond blanc » derrière le numéro.

@@ -13,7 +13,9 @@ Version actuelle : **1.0.0** (historique : [CHANGELOG.md](CHANGELOG.md)).
 |---|---|
 | Lecture | Onglets, miniatures, signets, recherche, zoom, plein écran, rotation de l'affichage |
 | Annotations | Texte, modification de texte existant (par recouvrement), formes, flèches, nuages, surlignage, crayon, légende fléchée aimantée, notes, tampons, tampons techniques (silhouettes de profilés et repères de plan, sans cotes), images, signature dessinée |
-| Mesure | Échelle connue ou calibrage, distances, polylignes, surfaces, angles, cotes, cercles, aimantation sur les traits du plan, export CSV |
+| Mesure | Échelle connue ou calibrage (page ou bloc), distances, polylignes, surfaces, angles, cercles, cotes associatives en 3 clics (H / V / A, poignées, texte forcé), accroches aux objets (F3) et Ortho (F8), export CSV |
+| Blocs | Détails, vues, cartouches : sélection, déplacement, mise à l'échelle, suppression avec leurs annotations ; création par rectangle ; échelle propre |
+| ifcplans | Export des retouches (`<nom>_retouches.json`, aussi embarqué dans le PDF modifiable) : contrat `docs/FORMAT_ECHANGE_ORICAL_IFCPLANS.md`, schémas `docs/schemas/` |
 | Pages | Rotation, déplacement, duplication, suppression, insertion, recadrage, extraction, division, numérotation ; les signets suivent les pages |
 | Fusion | Plusieurs PDF en un, plages, rotation par fichier, un signet par fichier |
 | Impression | Taille réelle (plans A1 / A0), marges, couleur / gris / noir et blanc, file d'attente non bloquante |
@@ -82,7 +84,8 @@ npm start
 - `main.js`, `preload.js`, `print-main.js`, `app-info.js`, `update-main.js` : processus principal Electron (fenêtre, fichiers, impression, garde réseau, diagnostic, recherche de mise à jour).
 - `src/*.js` : logique pure (UMD, testée sous Node) : modèle de document et historique (`doc-model`), géométrie des objets (`shapes`), écriture
   du PDF (`pdf-edit`, seul module qui écrit), opérations de pages (`page-ops`), signets (`outline`), mesure, numérotation, formulaires (`forms`,
-  `fields`, `fields-pdf`), OCR, comparaison, caviardage (`redact*`), impression (`print-*`).
+  `fields`, `fields-pdf`), OCR, comparaison, caviardage (`redact*`), impression (`print-*`), cotes (`dimension`), accroches (`osnap`),
+  blocs (`blocs`, `bloc-pdf`), retouches ifcplans (`retouches`), état modifiable v2 (`editable-state`).
 - `src/js/*.js` : interface (modules ES, un fichier par fonction) ; `src/js/annot/` : annotations ; aide intégrée : `help-content.js`.
 - Aperçu et écriture partagent les mêmes primitives : ce qui est vu est ce qui est écrit.
 - Bibliothèques embarquées (`vendor/`) : pdf.js (affichage), pdf-lib (écriture), tesseract.js (OCR), toutes sous licence permissive.
@@ -106,7 +109,10 @@ Signaler une faille de sécurité : [SECURITY.md](SECURITY.md). Signalements et 
   Pas de JavaScript (calculs, formats, boutons d'action).
 - **Texte** : non éditable sur une page pivotée ; polices d'origine incorporées non réutilisables ; caractères hors jeu Windows latin
   remplacés par « ? » dans le texte ajouté.
-- **Mesure** : l'échelle n'est pas lue dans le PDF (à saisir ou à calibrer) ; pas d'aimantation sur un plan scanné.
+- **Mesure** : l'échelle n'est pas lue dans le PDF (à saisir ou à calibrer), sauf celle écrite par Orical PDF ou ifcplans dans un PDF
+  modifiable ; pas d'aimantation sur un plan scanné.
+- **Blocs** : sans Form XObject déclarée par le générateur, le déplacement masque l'ancienne zone en blanc et recopie la région (ce qui
+  chevauche le bloc suit ou disparaît avec lui).
 - **OCR** : écriture manuscrite mal lue ; fond gris très bruité ou taché : aucun texte reconnu ; tout caractère non latin est remplacé par « ? »
   dans la couche de texte invisible.
 - **Caviardage** : les pages caviardées sont transformées en images ; aucune garantie absolue : vérifiez toujours le fichier produit dans un

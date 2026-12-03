@@ -375,3 +375,20 @@ orical:
 - Cotes en chaîne (prévoir le modèle, ne pas livrer l'outil).
 - Recréation par ifcplans des annotations entièrement **ajoutées** à la main dans Orical (`op: add` sans `stableId`) : consignées, pas rejouées.
 - Changement du dessin IFC sous un bloc déplacé (le dessin est régénéré ; seule la position du bloc / des annotations est rejouée).
+
+---
+
+## 15. Implémentation Orical (état au 2026-12-03, branche `orical-cotes-accroches-blocs`)
+
+Précisions et écarts de la mise en œuvre, à valider côté ifcplans (détail des choix : `docs/JOURNAL_AUTONOME.md`) :
+
+- **Cotes v1 migrées** : orientation `horizontal` / `vertical` seulement si la cote v1 l'est exactement, sinon `aligned` (le seuil de 15°
+  aurait changé la valeur affichée des cotes obliques). Champ Orical supplémentaire `textAnchor: "above"` : texte au-dessus de la ligne
+  pour le lecteur (rendu ≤ 1.5, identique au pixel). Les cotes créées depuis suivent le § 5 (texte du côté opposé au segment).
+- **Valeur d'une cote horizontale / verticale** : longueur projetée sur l'axe (|dx| ou |dy|), cohérente avec le dessin ; le § 5 écrit
+  `distance_pt(p1, p2)`. Le texte affiché garde le suffixe d'unité (« 1411 mm »).
+- **Échelles** : `source: "points"` des états v1 est relu et réécrit `"calibration"`.
+- **Mise à l'échelle d'un bloc** d'un facteur k : `mmPerPt` (et `ratio`) du bloc divisés par k, les cotes du bloc gardent leur valeur réelle.
+- **Retouches** : écart d'état entre l'ouverture et l'enregistrement (un objet déplacé plusieurs fois = un seul `move`) ; les objets d'un
+  bloc déplacé reçoivent aussi leur `move`. Sessions successives : opérations ajoutées à la suite, `source` de la première ouverture
+  gardée. Une copie (Ctrl+D, collage, page dupliquée) perd son `stableId` (elle part en `add`). `source.affaire` : omise (non lue).

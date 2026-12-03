@@ -47,8 +47,35 @@ ${traps('L\'échelle n\'est pas lue dans le PDF : vérifiez-la sur une cote conn
   { id: 'distance-cote', title: 'Distance ou Cote ?', html: `
 <p>Les deux donnent la même longueur (même échelle, même aimantation) ; seul le dessin change.</p>
 <ul><li><strong>Distance</strong> (onglet Mesure) : mesure rapide directement sur le trait, valeur au milieu du trait ; option « Afficher dX / dY » (décomposition horizontale et verticale).</li>
-<li><strong>Cote</strong> : cote de plan décalée, avec flèches et traits d'attache, valeur au-dessus de la ligne de cote ; « Décalage de la cote » réglable dans le panneau Propriétés.</li></ul>
-<p>Le texte reste toujours lisible, jamais à l'envers, quel que soit le sens du tracé, y compris sur une page pivotée (rotation du PDF ou « Pivoter » de l'onglet Pages / Accueil) ; la valeur d'une cote est toujours au-dessus de sa ligne. La rotation de l'affichage seul (onglet Affichage) n'est pas écrite dans le fichier : les textes sont orientés pour la page, pas pour la vue.</p>` },
+<li><strong>Cote</strong> : cote de plan associée à ses 2 points, posée en 3 clics, avec flèches et traits d'attache (voir « Cotes associatives »).</li></ul>
+<p>Le texte reste toujours lisible, jamais à l'envers, quel que soit le sens du tracé, y compris sur une page pivotée (rotation du PDF ou « Pivoter » de l'onglet Pages / Accueil) ; la valeur d'une cote posée avec cette version est du côté opposé aux points cotés ; une cote d'un fichier plus ancien garde sa valeur au-dessus de sa ligne. La rotation de l'affichage seul (onglet Affichage) n'est pas écrite dans le fichier : les textes sont orientés pour la page, pas pour la vue.</p>` },
+
+  { id: 'cotes', title: 'Cotes associatives (3 clics)', html: `
+<p>Onglet <strong>Mesure</strong> > <strong>Cote</strong>. La cote reste associée à ses deux points : la déplacer, déplacer un point ou changer l'échelle recalcule la valeur.</p>
+${steps('1er clic : premier point ; 2e clic : second point (les accroches aident à viser les extrémités, milieux, intersections…).',
+    '3e clic : position de la ligne de cote (aperçu en direct). Orientation automatique : horizontale ou verticale si les points sont à moins de 15° d\'un axe, sinon alignée.',
+    'Imposer l\'orientation avant le 3e clic : ' + K('H') + ' horizontale, ' + K('V') + ' verticale, ' + K('A') + ' alignée (axes de l\'écran sur une page pivotée). ' + K('Échap') + ' annule la pose.',
+    'Après la pose (outil Sélection) : poignées sur les 2 points, sur la ligne de cote (décalage) et sur le texte (le déplacer).',
+    'Double-clic sur la cote : texte forcé (ex. « env. 2100 ») ; champ vide = retour à la valeur calculée.')}
+<p>Valeur : en mm (ou l'unité choisie), avec l'échelle de la cote, sinon celle de son bloc, sinon celle de la page. Une cote horizontale ou verticale mesure la longueur projetée sur son axe. Panneau Propriétés : orientation, extrémités (flèches, traits obliques, points).</p>` },
+  { id: 'accroches', title: 'Accroches et Ortho', html: `
+<p>Pendant un tracé (mesures, cotes, légendes) le pointeur s'accroche aux objets du plan et aux annotations : extrémité, milieu, intersection, perpendiculaire, centre, quadrant… Un repère indique l'accroche trouvée.</p>
+${steps('Barre d\'état : bouton « Accroches » (activer / désactiver, ' + K('F3') + ') et menu des types d\'accroches.',
+    'Ortho (' + K('F8') + ') : tracés horizontaux ou verticaux seulement.',
+    K('Alt') + ' maintenue : pas d\'accroche pour ce clic.',
+    'Zoom : ' + K('Ctrl') + '+molette zoome autour du point sous le pointeur.')}` },
+  { id: 'blocs', title: 'Blocs : détails, vues, cartouches', html: `
+<p>Un bloc est une région du dessin (détail, vue, coupe, cartouche, feuille de calepin) avec les annotations qui lui sont rattachées. Les plans produits par ifcplans les déclarent ; on peut aussi en créer. Onglet <strong>Mesure</strong> > <strong>Blocs</strong> : les blocs de la page s'affichent en pointillés.</p>
+${steps('Créer : glisser un rectangle dans une zone libre, puis identifiant, libellé, type. Les annotations contenues sont rattachées, celles posées ensuite dans le bloc aussi.',
+    'Sélectionner : clic dans le bloc ; ' + K('Échap') + ' désélectionne.',
+    'Déplacer : glisser le bloc (' + K('Maj') + ' : horizontal ou vertical). Le dessin et les annotations rattachées suivent.',
+    'Mettre à l\'échelle : glisser un coin (autour du coin opposé ; ' + K('Maj') + ' : pas de 5 %), ou ' + K('Entrée') + ' / double-clic : propriétés et échelle en %. Les cotes du bloc gardent leur valeur réelle.',
+    'Supprimer : ' + K('Suppr') + ' (dessin et annotations rattachées). ' + K('Ctrl+Z') + ' rétablit.',
+    'Échelle propre d\'un détail : bouton Échelle (ou Calibrer), « Appliquer à » : le bloc.')}
+${traps('Si le plan ne déclare pas le dessin du bloc (Form XObject), Orical masque l\'ancienne zone en blanc et recopie la région à sa nouvelle place : ce qui chevauche le bloc est masqué ou recopié avec lui.')}` },
+  { id: 'retouches', title: 'Retouches pour ifcplans', html: `
+<p>Document > Exporter > <strong>Retouches ifcplans</strong> écrit « nom_retouches.json » : les blocs et annotations déplacés, mis à l'échelle, modifiés, supprimés ou ajoutés depuis l'ouverture du PDF (seulement les écarts). ifcplans les réapplique à la régénération des plans.</p>
+<p>Enregistré en « Modifiables », le PDF contient aussi ces retouches ; à la réouverture, les nouvelles retouches s'ajoutent à la suite. Une copie (${K('Ctrl+D')}, collage) est une nouvelle annotation pour ifcplans.</p>` },
 
   { id: 'pages', title: 'Pages : rotation, ordre, recadrage, extraction, division, numérotation', html: `
 <p>Onglet <strong>Pages</strong> et panneau des miniatures (${K('F4')}). Sélection multiple : ${K('Ctrl')}+clic, ${K('Maj')}+clic.</p>
@@ -171,7 +198,8 @@ ${[['F1', 'Aide'], ['Ctrl+O', 'Ouvrir'], ['Ctrl+S', 'Enregistrer'], ['Ctrl+P', '
     ['Ctrl+Maj++', 'Pivoter la page à droite'], ['Ctrl+Maj+-', 'Pivoter la page à gauche'], ['Ctrl+C', 'Copier (objets ou texte sélectionné)'], ['Ctrl+X', 'Couper les objets'],
     ['Ctrl+V', 'Coller (objets ou image du presse-papiers)'], ['Ctrl+D', 'Dupliquer les objets'], ['Suppr', 'Supprimer les objets sélectionnés'], ['Flèches', 'Déplacer finement les objets sélectionnés'],
     ['Entrée', 'Valider un texte ; finir une polyligne ou une surface'], ['Échap', 'Annuler l\'action en cours, fermer une boîte'], ['Maj', 'Pendant un tracé : proportions libres / angle par pas de 15°'],
-    ['Alt', 'Désactiver l\'aimantation (mesure, légende)'], ['Espace', 'Maintenue : déplacer la vue (aussi clic molette)'], ['Tab', 'Champ de formulaire suivant (Maj+Tab : précédent)'],
+    ['Alt', 'Désactiver l\'aimantation (mesure, légende)'], ['F3', 'Accroches aux objets : activer / désactiver'], ['F8', 'Ortho : tracés horizontaux / verticaux'],
+    ['H / V / A', 'Cote : imposer horizontale / verticale / alignée (avant le 3e clic)'], ['Ctrl+molette', 'Zoom autour du pointeur'], ['Espace', 'Maintenue : déplacer la vue (aussi clic molette)'], ['Tab', 'Champ de formulaire suivant (Maj+Tab : précédent)'],
     ['F4', 'Panneau latéral'], ['F11', 'Plein écran']].map(([k, a]) => `<tr><td>${K(k)}</td><td>${a}</td></tr>`).join('')}
 </tbody></table>` },
 

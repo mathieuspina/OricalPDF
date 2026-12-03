@@ -148,3 +148,16 @@ Branche `orical-cotes-accroches-blocs` (depuis `main`, 116a012 = 1.5.0). Rien n'
   l'affaire dans le PDF (Info / XMP / état) pour qu'Orical la reprenne.
 - Tests : `test-retouches` (23 : chaque type d'opération, ordre, aucun écart, format, horodatage, validation, nom, sessions),
   `test-retouches-ui` (18 : 3 sessions, export par le bouton, empreinte, copie sans stableId, retouches embarquées relues puis complétées).
+
+## Phase 6 : vérification, documentation, build
+
+- Schémas : `test/lib/json-schema-lite.js` (validateur draft 2020-12 minimal, sans dépendance : sous-ensemble utilisé par docs/schemas,
+  références locales et vers le schéma voisin). `test-format-v2` (32) : état RÉELLEMENT écrit dans un PDF valide (flux /V 2, retouches
+  comprises), contraintes hors schéma (points = [p1, p2], bbox ordonnées, pages), fichier de retouches valide, 12 cas invalides refusés.
+- Rétrocompatibilité (même test) : PDF à état v1 fabriqué comme Orical ≤ 1.5 (cotes sans champs v2, échelle « points », sans décalage
+  écrit) → s'ouvre en modifiable, cotes migrées, valeurs identiques, réenregistré en v2 valide, rendu IDENTIQUE au pixel (2 pages,
+  1,5 px / pt), relu sans dérive. Aucune modification des schémas nécessaire.
+- Aide intégrée : rubriques « Cotes associatives », « Accroches et Ortho », « Blocs », « Retouches pour ifcplans », raccourcis F3, F8,
+  H / V / A, Ctrl+molette ; « Distance ou Cote ? » corrigée (texte du côté opposé aux points pour les nouvelles cotes). README (fonctions,
+  architecture, limites), CHANGELOG (section « Non publié »), contrat § 15 (écarts d'implémentation à valider avec ifcplans).
+- Version de package.json NON changée (1.5.0) : pas de publication demandée.
