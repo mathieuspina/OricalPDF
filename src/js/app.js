@@ -15,6 +15,7 @@ import * as CompareUI from './compare-ui.js';
 import * as OcrUI from './ocr-ui.js';
 import * as WinInt from './winint-ui.js';
 import * as CalloutUI from './callout-ui.js';
+import * as OsnapUI from './osnap-ui.js';
 import * as RedactUI from './redact-ui.js';
 import * as FormsUI from './forms-ui.js';
 import * as FieldsUI from './fields-ui.js';
@@ -655,6 +656,8 @@ document.addEventListener('keydown', async (e) => {
   else if (e.key === 'F1') { e.preventDefault(); if (Help.isOpen()) Help.close(); else Help.open(); }
   else if (e.key === 'F11') { e.preventDefault(); api.toggleFullscreen(); }
   else if (e.key === 'F4') { e.preventDefault(); commands.sidebar(); }
+  else if (e.key === 'F3') { e.preventDefault(); if (doc) OsnapUI.toggleSnap(); } // accroches aux objets (comme en CAO)
+  else if (e.key === 'F8') { e.preventDefault(); if (doc) OsnapUI.toggleOrtho(); } // Ortho
   else if (e.key === 'Delete' && !inField && doc) A.deleteSelected(doc);
   else if (e.key === 'Escape') {
     if (!$('settings').hidden) closeDialog('settings');
@@ -692,6 +695,7 @@ document.addEventListener('keydown', async (e) => {
   Merge.initMerge();
   CompareUI.initCompare();
   CalloutUI.initCallout();
+  OsnapUI.initOsnap();
   RedactUI.initRedact();
   FieldsUI.initFields();
   Help.initHelp();

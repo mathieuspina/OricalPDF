@@ -6,8 +6,9 @@ import * as V from './viewer.js';
 import * as A from './annotate.js';
 import * as Settings from './settings.js';
 import * as Sidebar from './sidebar.js';
+import * as Osnap from './osnap-ui.js';
 
-const { DocModel, Measure, SnapGeometry } = window;
+const { DocModel, Measure } = window;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const rt = (doc) => doc.runtime;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -21,71 +22,24 @@ const SPEC = {
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const state = (doc) => rt(doc).mx || null;
 
-// ----------------------------------------------------------------------------- aimantation (points des tracés du plan)
-export function snapIndex(doc, rec) {
-  const r = rt(doc);
-  const cache = r.mxSnap || (r.mxSnap = {});
-  const c = cache[rec.uid];
-  if (c) return c.idx || null;
-  const entry = cache[rec.uid] = { idx: null, done: false };
-  snapBusy(+1);
-  entry.ready = (async () => {
-    try {
-      const page = rec.page;
-      const ol = await page.getOperatorList();
-      const g = SnapGeometry.extract(ol, V.OPS);
-      const v = page.view;
-      entry.idx = new SnapGeometry.Index(g, { x0: v[0], y0: v[1], w: v[2] - v[0], h: v[3] - v[1] });
-    } catch { /* pas d'aimantation sur cette page */ }
-    entry.done = true;
-    snapBusy(-1);
-    return entry.idx;
-  })();
-  return null;
-}
-
-// Analyse en cours pour cette page : promesse de l'index (null si l'analyse est finie ou n'a pas commencé).
-export function snapPending(doc, rec) {
-  const c = (rt(doc).mxSnap || {})[rec.uid];
-  return c && !c.done ? c.ready : null;
-}
-
-// Indicateur discret dans la barre d'état tant qu'au moins une analyse de tracés est en cours.
-let busyCount = 0;
-function snapBusy(d) {
-  busyCount = Math.max(0, busyCount + d);
-  const el = document.getElementById('snap-busy');
-  if (el) el.hidden = busyCount === 0;
-}
+// ----------------------------------------------------------------------------- accroches (src/js/osnap-ui.js)
+// Index des tracés de la page : calculé en tâche de fond (osnap-ui), réexporté ici pour les modules qui l'importaient (légende).
+export const snapIndex = Osnap.pageIndex;
+export const snapPending = Osnap.pagePending;
 
 const angle15 = (dx, dy) => { const L = Math.hypot(dx, dy); const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 12)) * (Math.PI / 12); return [L * Math.cos(a), L * Math.sin(a)]; };
 
-// Point effectif sous la souris : aimanté (extrémité / intersection), sinon contraint à 15° avec Maj.
+// Point effectif sous la souris : accroché (modes de la barre d'état ; Perpendiculaire / Parallèle depuis le dernier point posé), sinon
+// Ortho (F8), sinon contraint à 15° avec Maj. Alt = point libre.
 function pointFor(doc, rec, ev) {
   const s = state(doc);
-  let pt = A.pdfPoint(rec, ev);
-  let snap = null;
-  if (Settings.get('snap') !== false && !ev.altKey) {
-    const idx = snapIndex(doc, rec);
-    if (idx) { snap = idx.snap(pt[0], pt[1], 10 / rec.vp.scale); if (snap) pt = [snap.x, snap.y]; }
-  }
-  if (!snap && ev.shiftKey && s && s.points.length) {
-    const a = s.points[s.points.length - 1];
-    const [dx, dy] = angle15(pt[0] - a[0], pt[1] - a[1]);
-    pt = [a[0] + dx, a[1] + dy];
+  const last = s && s.points.length ? s.points[s.points.length - 1] : null;
+  let { pt, snap } = Osnap.snapAt(doc, rec, A.pdfPoint(rec, ev), ev, { from: last });
+  if (!snap && ev.shiftKey && last) {
+    const [dx, dy] = angle15(pt[0] - last[0], pt[1] - last[1]);
+    pt = [last[0] + dx, last[1] + dy];
   }
   return { pt, snap };
-}
-
-function drawSnapMark(rec, snap) {
-  if (!snap) return;
-  const [x, y] = A.toPx(rec)(snap.x, snap.y);
-  const p = document.createElementNS(SVGNS, 'path');
-  p.setAttribute('class', 'snap-mark');
-  p.setAttribute('d', snap.kind === 'end'
-    ? `M${x - 6} ${y - 6}h12v12h-12z`
-    : `M${x - 6} ${y - 6}l12 12M${x + 6} ${y - 6}l-12 12`);
-  rec.gTmp.append(p);
 }
 
 // ----------------------------------------------------------------------------- aperçu pendant le tracé
@@ -102,12 +56,11 @@ function previewObject(s, pts) {
   return Object.assign(base(type), { points: pts });
 }
 
-function preview(doc, rec, snap) {
+function preview(doc, rec) {
   const s = state(doc);
   const pts = s ? (s.cursor ? [...s.points, s.cursor] : [...s.points]) : [];
   const obj = s && s.rec === rec ? previewObject(s, pts) : null;
-  A.setTmp(doc, rec, obj ? { obj } : null);
-  drawSnapMark(rec, snap);
+  A.setTmp(doc, rec, obj ? { obj } : null); // le repère d'accroche est dessiné par le calque temporaire (osnap-ui)
 }
 
 // ----------------------------------------------------------------------------- création
@@ -124,6 +77,7 @@ function finish(doc) {
   const s = state(doc);
   if (!s) return false;
   rt(doc).mx = null;
+  Osnap.clearMark(doc);
   A.setTmp(doc, s.rec, null);
   const spec = SPEC[s.type];
   if (s.points.length < (spec.n || spec.min)) return true;
@@ -166,6 +120,7 @@ const tool = {
     const s = state(doc);
     if (!s) return false;
     rt(doc).mx = null;
+    Osnap.clearMark(doc);
     A.setTmp(doc, s.rec, null);
     return true;
   },
@@ -335,7 +290,7 @@ async function exportCsv(doc) {
 // Commandes du ruban (data-cmd) ; app.js les fusionne dans sa table.
 export const commands = {
   'm-scale': () => openScale(store.active),
-  'm-snap': () => { Settings.set('snap', Settings.get('snap') === false); bus.emit('view', store.active); },
+  'm-snap': () => Osnap.toggleSnap(),
   'm-include': () => { const d = store.active; if (d) setDisplay(d, { include: d.measure.include === false }); },
   'm-lock': () => { const d = store.active; if (d) lockSelection(d); },
   'm-csv': () => { const d = store.active; if (d) exportCsv(d); },

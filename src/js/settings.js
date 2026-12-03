@@ -11,6 +11,8 @@ const values = {
   sidebarOpen: false, // panneau latéral ouvert au démarrage (dernier état)
   sidebarTab: null, // onglet du panneau latéral (identifiant sbtab-*, dernier affiché)
   annotAngle: 0, // angle (degrés, sens anti-horaire, par rapport à l'affichage) des nouveaux textes, notes et légendes
+  // accroches aux objets (osnap-ui.js) : modes (null = valeurs par défaut de OSnap.DEFAULTS), tolérance en pixels écran, Ortho (F8)
+  osnap: null, osnapTol: 10, ortho: false,
 };
 
 export async function loadSettings() {

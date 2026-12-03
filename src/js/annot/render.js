@@ -5,7 +5,7 @@ import * as V from '../viewer.js';
 import * as Settings from '../settings.js';
 
 const { DocModel, PdfEdit, Shapes, PDFLib, TextInfo } = window;
-import { measure, rgb, rt, scaleOf, svgEl, toPx } from './common.js';
+import { hooks, measure, rgb, rt, scaleOf, svgEl, toPx } from './common.js';
 import { setTool } from './events.js';
 import { renderSelection } from './select.js';
 
@@ -119,7 +119,10 @@ export function renderTemp(doc, rec) {
   const r = rt(doc);
   rec.gTmp.replaceChildren();
   const t = r.tmp;
-  if (!t || t.rec !== rec) return;
+  if (t && t.rec === rec) drawTmp(doc, rec, t);
+  if (hooks.tmpExtra) hooks.tmpExtra(doc, rec); // repère d'accroche (osnap-ui), aussi pendant le glisser d'une poignée
+}
+function drawTmp(doc, rec, t) {
   if (t.obj) for (const p of Shapes.primitives(t.obj, measure, { measure: doc.measure, pageRot: (((rec.page && rec.page.rotate) || 0) + ((rec.desc && rec.desc.rot) || 0)) % 360 })) rec.gTmp.append(primToSvg(rec, p));
   if (t.band) {
     const [a, b] = t.band;

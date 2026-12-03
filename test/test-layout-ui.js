@@ -65,7 +65,8 @@ function check(name, cond, detail) {
     // « Ajuster à la largeur » : calculé sur toute la largeur disponible, panneau ouvert ou non
     await c.click('#sb-toggle'); await sleep(400);
     await c.click('#rtab-view'); await c.click('[data-cmd=fit-width]'); await sleep(500);
-    check('« Ajuster à la largeur » panneau ouvert : même zoom que panneau fermé', same(base, await geo()));
+    const gw = await geo();
+    check('« Ajuster à la largeur » panneau ouvert : même zoom que panneau fermé', same(base, gw), { base, gw });
     await c.click('#sb-toggle'); await sleep(300);
 
     // ------------------------------------------------------------ 2. épingles

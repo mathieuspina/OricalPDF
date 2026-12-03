@@ -442,6 +442,7 @@ export function setZoom(doc, next, anchor, keepFit) {
     const R = rt(doc), pe = R.pagesEl, pan = R.pan || [0, 0];
     const x = ZoomAnchor.resolveAxis({ s: v.scrollLeft, t: pan[0], d: d[0], W: contentWidth(doc), C: v.clientWidth, centered: true });
     const y = ZoomAnchor.resolveAxis({ s: v.scrollTop, t: pan[1], d: d[1], W: pe.offsetHeight, C: v.clientHeight, centered: false });
+    if (keepFit) { setPan(doc, 0, 0); v.scrollLeft = x.s; v.scrollTop = y.s; return; } // ajustement (largeur / page) : jamais de translation résiduelle
     setPan(doc, x.t, y.t);
     v.scrollLeft = x.s;
     v.scrollTop = y.s;

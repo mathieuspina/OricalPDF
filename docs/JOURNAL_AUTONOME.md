@@ -45,3 +45,26 @@ Branche `orical-cotes-accroches-blocs` (depuis `main`, 116a012 = 1.5.0). Rien n'
   d'écran dédié (non présent dans l'application).
 - Tests : `test-zoom-anchor` (23, dont une contre-épreuve sur l'ancienne méthode), `test-zoom-ui` (16 : molette réelle CDP, continu, coin de
   page, page par page, zoom arrière, boutons « Largeur » / « Zoom avant », borne) ; `test-pan-ui` (36) vert. Ajoutés à `npm test` / `test:ui`.
+
+## Phase 2 : accroches aux objets
+
+- `src/snap-geometry.js` : extraction enrichie (segments, courbes aplaties, cercles / ellipses d'axes parallèles, arcs de cercle, centres
+  des rectangles fermés `re` ou m / l / h) ; `fromPrims` : géométrie des objets Orical de la page (accroche sur une cote, une ligne… déjà
+  posées). Un cercle n'a pas d'« extrémités » (départ et jonctions des Bézier retirés : ce sont des quadrants).
+- `src/osnap.js` (pur) : 9 modes + Ortho, index en grille par page, priorité int > end > mid > cen / quad > perp > ext > par > near (à
+  égalité : le plus proche). Parallèle n'est pas classé par le cahier des charges : placé juste avant « Le plus proche ». Intersection
+  ignorée au sommet commun de deux segments (coin de rectangle, polyligne : c'est une extrémité). Perpendiculaire et Parallèle seulement
+  depuis un point déjà posé (sinon elles doublonnent « Le plus proche »).
+- Par défaut : Extrémité, Milieu, Intersection, Perpendiculaire, Centre, Quadrant actifs ; Le plus proche, Parallèle, Prolongement
+  inactifs (bruyants : à activer dans le menu). Tolérance 10 px écran (3 à 40), constante quel que soit le zoom.
+- Interface `src/js/osnap-ui.js` : barre d'état (« Accroches » F3, menu des modes avec tolérance, « Ortho » F8), repère par mode (glyphe
+  CAO) + infobulle (mode, et distance réelle depuis le dernier point si l'échelle est connue), ligne guide pour Perpendiculaire /
+  Parallèle / Prolongement. Alt = point libre, Maj = pas de 15° (inchangé). Réglages mémorisés : `snap`, `osnap`, `osnapTol`, `ortho`.
+- Branché sur : tous les outils de mesure (dont la future cote 3 clics), la pointe de la légende, les poignées d'extrémité des lignes /
+  flèches / mesures (glisser), avec l'objet déplacé exclu de ses propres accroches. L'analyse du plan démarre dès le choix d'un outil.
+- Correctif annexe (phase 1) : « Ajuster à la largeur / la page » laissait une translation résiduelle de 0,01 px (test-layout-ui) → aucun
+  ajustement ne garde de translation.
+- Tests : `test-osnap` (34 : calculateurs, priorité, tolérance, cercle / ellipse / arc / rectangle relus par pdf.js, 20 000 segments
+  indexés en ~30 ms, requête 0,02 ms), `test-osnap-ui` (26 : repères réels à la souris, pose accrochée, objet Orical, menu, F3, Alt,
+  tolérance, F8, poignée). Verts aussi : test-snap, test-measure-ui, test-callout-ui, test-callout-fix-ui, test-click-ui,
+  test-measure-rotate-ui, test-layout-ui, test-props-layout-ui, test-zoom-ui.

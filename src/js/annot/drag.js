@@ -124,13 +124,15 @@ export function startHandleDrag(doc, rec, handle, ev) {
       return Shapes.rotateBy(o, deg, c0[0], c0[1]);
     }
     if (handle === 'tip') { // pointe de la légende (aimantée au plan, Alt = libre)
-      o.tip = hooks.snapPoint ? hooks.snapPoint(doc, rec, p, m) : p;
+      o.tip = hooks.snapPoint ? hooks.snapPoint(doc, rec, p, m, { exclude: [id] }) : p;
       return o;
     }
+    if (hooks.handleDrag[orig.type] && hooks.handleDrag[orig.type](o, handle, p, m, doc, rec)) return o; // poignées propres à un type (cote)
     if (handle === 'p0' || handle === 'p1') {
       const i = handle === 'p0' ? 0 : 1;
-      let q = p;
-      if (m.shiftKey) { const other = o.points[1 - i]; const [sx, sy] = snapAngle(p[0] - other[0], p[1] - other[1]); q = [other[0] + sx, other[1] + sy]; }
+      const other = o.points[1 - i];
+      let q = hooks.snapPoint ? hooks.snapPoint(doc, rec, p, m, { from: other, exclude: [id] }) : p; // accroches (Alt = libre)
+      if (q === p && m.shiftKey) { const [sx, sy] = snapAngle(p[0] - other[0], p[1] - other[1]); q = [other[0] + sx, other[1] + sy]; }
       o.points[i] = q;
       return o;
     }
@@ -191,6 +193,7 @@ export function startHandleDrag(doc, rec, handle, ev) {
     endDrag(doc, move, up);
     const pv = r.preview;
     r.preview = null;
+    if (hooks.snapEnd) hooks.snapEnd(doc);
     if (moved && pv.size) { DocModel.updateEdits(doc, [id], (e) => pv.get(e.id)); changed(doc); } else renderPage(doc, rec);
   };
   onDocMove(move);

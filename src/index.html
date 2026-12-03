@@ -459,6 +459,10 @@
     </div>
     <span id="tool-label" class="tool-label" title="Outil actif (Échap pour revenir à la sélection)"></span>
     <span id="snap-busy" class="snap-busy" role="status" aria-live="polite" hidden>Analyse du plan en cours…</span>
+    <div class="osnap" role="group" aria-label="Accroches aux objets">
+      <button id="osnap-toggle" class="link osnap-btn" type="button" aria-pressed="true" title="Accroches aux objets (F3) : extrémité, milieu, intersection, centre… pendant les mesures, les cotes et le déplacement des points. Alt pendant le tracé : point libre." disabled>Accroches</button><button id="osnap-more" class="icon-btn osnap-more" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Modes d'accroche et tolérance" title="Modes d'accroche et tolérance" disabled><span class="ico" data-icon="chevron-up"></span></button>
+      <button id="osnap-ortho" class="link osnap-btn" type="button" aria-pressed="false" title="Ortho (F8) : contraint le point horizontalement ou verticalement depuis le dernier point posé" disabled>Ortho</button>
+    </div>
     <button id="scale-label" class="link" title="Échelle de la page : cliquer pour la définir" disabled></button>
     <button id="sb-editable" class="link sb-editable" type="button" hidden title="Annotations modifiables : ce document sera enregistré en Modifiable (Orical PDF pourra rééditer ses annotations). Cliquer pour enregistrer en choisissant Modifiable ou Aplati."><span class="ico" data-icon="pencil"></span>Annotations modifiables</button>
     <div class="spacer"></div>
@@ -470,6 +474,11 @@
     </div>
   </footer>
 
+  <!-- Modes d'accroche (barre d'état) : cases à cocher créées par osnap-ui.js -->
+  <div id="osnap-menu" class="menu osnap-menu" role="menu" aria-label="Modes d'accroche" hidden>
+    <div id="osnap-tol-row" class="osnap-tol-row"><label for="osnap-tol">Tolérance (pixels à l'écran)</label> <input id="osnap-tol" type="number" min="3" max="40" step="1" value="10"></div>
+    <p class="muted small osnap-help">F3 : accroches · F8 : Ortho · Alt : point libre · Maj : angle par pas de 15°</p>
+  </div>
   <!-- Menu des fichiers récents (ruban) -->
   <div id="recents-menu" class="menu" role="menu" hidden></div>
   <div id="lib-menu" class="menu lib-menu" role="menu" hidden></div>
@@ -986,6 +995,7 @@
   <script src="zoom-anchor.js"></script>
   <script src="measure.js"></script>
   <script src="snap-geometry.js"></script>
+  <script src="osnap.js"></script>
   <script src="print-layout.js"></script>
   <script src="print-compose.js"></script>
   <script src="shapes.js"></script>

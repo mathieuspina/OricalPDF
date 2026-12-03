@@ -43,7 +43,10 @@ export function textAngle(viewRotation) {
 }
 export const isTextType = (t) => t === 'add' || t === 'note' || t === 'replace' || t === 'callout';
 // Crochets posés par d'autres modules (légende : aimantation de la pointe).
-export const hooks = { snapPoint: null, beforeAdd: [] }; // beforeAdd(doc, copies) : avant l'ajout de copies (Ctrl+D, collage)
+// snapPoint(doc, rec, pt, ev, { from, exclude }) → point accroché ; snapEnd(doc) : fin d'un glisser (repère retiré) ;
+// tmpExtra(doc, rec) : dessin ajouté au calque temporaire (repère d'accroche) ; handles(o, scale) / handleDrag(o, handle, p, m, doc, rec) :
+// poignées propres à un type (cote associative).
+export const hooks = { snapPoint: null, snapEnd: null, tmpExtra: null, handles: {}, handleDrag: {}, beforeAdd: [] }; // beforeAdd(doc, copies) : avant l'ajout de copies (Ctrl+D, collage)
 
 // ----------------------------------------------------------------------------- coordonnées
 export function localXY(rec, ev) {
@@ -53,4 +56,6 @@ export function localXY(rec, ev) {
 export const pdfPoint = (rec, ev) => rec.vp.convertToPdfPoint(...localXY(rec, ev));
 export const toPx = (rec) => (x, y) => rec.vp.convertToViewportPoint(x, y);
 export const tolOf = (rec) => 6 / scaleOf(rec);
+// Contexte des mesures (échelles de page, unité, précision) + blocs (échelle d'un bloc : contrat ifcplans § 4).
+export const measureCtx = (doc) => (doc.blocs && doc.blocs.length ? Object.assign({}, doc.measure, { blocs: doc.blocs }) : doc.measure);
 

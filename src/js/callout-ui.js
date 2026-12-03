@@ -7,27 +7,13 @@ import * as V from './viewer.js';
 import * as A from './annotate.js';
 import * as Settings from './settings.js';
 import { snapIndex, snapPending } from './measure-ui.js';
+import * as Osnap from './osnap-ui.js';
 
 const { Shapes } = window;
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const SVGNS = 'http://www.w3.org/2000/svg';
 
 // Point aimanté (ou libre avec Alt / aimantation désactivée) : { pt, snap }.
-function snapped(doc, rec, pt, altKey) {
-  if (Settings.get('snap') === false || altKey) return { pt, snap: null };
-  const idx = snapIndex(doc, rec);
-  const s = idx ? idx.snap(pt[0], pt[1], 10 / rec.vp.scale) : null;
-  return s ? { pt: [s.x, s.y], snap: s } : { pt, snap: null };
-}
-
-function drawMark(rec, snap) {
-  if (!snap) return;
-  const [x, y] = A.toPx(rec)(snap.x, snap.y);
-  const p = document.createElementNS(SVGNS, 'path');
-  p.setAttribute('class', 'snap-mark');
-  p.setAttribute('d', snap.kind === 'end' ? `M${x - 6} ${y - 6}h12v12h-12z` : `M${x - 6} ${y - 6}l12 12M${x + 6} ${y - 6}l-12 12`);
-  rec.gTmp.append(p);
-}
+function snapped(doc, rec, pt, altKey) { return Osnap.snapAt(doc, rec, pt, { altKey: !!altKey }); } // accroches (osnap-ui ; repère dessiné par le calque temporaire)
 
 // Légende dont la boîte a son coin haut-gauche (à l'écran) au point (lx, ly) de la page affichée ; texte droit dans l'orientation affichée
 // (+ angle par défaut des Réglages, 0 par défaut).
@@ -66,7 +52,6 @@ const tool = {
       if (!last && Math.hypot(m.clientX - start[0], m.clientY - start[1]) < 4) return;
       last = m;
       A.setTmp(doc, rec, { obj: objFor(m, true) });
-      drawMark(rec, a.snap);
     };
     const up = async (m) => {
       document.removeEventListener('mousemove', move);
@@ -77,6 +62,7 @@ const tool = {
         if (r.drag !== w) return;
       }
       r.drag = null;
+      Osnap.clearMark(doc);
       const moved = !!last;
       const o = objFor(m, moved);
       o.text = '';
@@ -88,7 +74,6 @@ const tool = {
     document.addEventListener('mouseup', up);
     r.drag = { kind: 'callout', move, up };
     A.setTmp(doc, rec, null);
-    drawMark(rec, a.snap);
   },
   cancel() { return false; },
 };
@@ -97,7 +82,6 @@ export function initCallout() {
   A.registerTool('callout', 'Légende', tool);
   // l'index d'aimantation d'une page se calcule en tâche de fond : on le prépare dès le choix de l'outil
   bus.on('tool', (doc) => { if (doc && doc.tool === 'callout') { const rec = V.getPages(doc)[Math.min(doc.page, doc.pages.length - 1)]; if (rec) snapIndex(doc, rec); } });
-  A.hooks.snapPoint = (doc, rec, pt, ev) => snapped(doc, rec, pt, ev && ev.altKey).pt;
   // Propriétés : champs de texte partagés avec les autres textes, puis champs propres à la légende.
   for (const f of A.FIELDS) {
     if (f.types.includes('m-dist')) continue; // champs des mesures : leur liste de types est partagée avec Measure.TYPES, ne jamais la modifier
