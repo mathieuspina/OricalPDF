@@ -3,13 +3,46 @@
 Une ligne par fonction importante. Les dates sont celles du dépôt. Les versions 0.x sont des versions de travail.
 Pour la mise à jour d'un poste, voir [RELEASING.md](RELEASING.md#mettre-à-jour-un-poste).
 
-## Non publié — en préparation (branche orical-cotes-accroches-blocs)
-- Zoom Ctrl+molette ancré sur le point sous le pointeur.
-- Accroches aux objets (extrémité, milieu, intersection, perpendiculaire, centre, quadrant…), F3 ; Ortho F8 ; barre d'état.
-- Cote associative en 3 clics : orientation automatique ou H / V / A, poignées (points, décalage, texte), texte forcé par double-clic, valeur à l'échelle de la cote, du bloc ou de la page.
-- Blocs (détails, vues, cartouches) : sélection, déplacement, mise à l'échelle, suppression avec leurs annotations, création par rectangle, échelle propre (calibrage « Appliquer à »).
-- Retouches pour ifcplans : Document > Exporter > « Retouches ifcplans » (<nom>_retouches.json), aussi embarquées dans le PDF modifiable.
-- État modifiable v2 (contrat Orical PDF / ifcplans, schémas JSON dans docs/schemas) ; les PDF modifiables v1 s'ouvrent toujours (migration).
+## 1.6.0 — 2026-12-03
+- Cotes : nouvelle cote de plan en 3 clics, associée à ses deux points (déplacer un point recalcule la valeur) ; H / V / A imposent l'orientation, poignées pour déplacer les points, la ligne de cote et le texte, double-clic pour un texte forcé.
+- Accroches aux objets pendant les tracés : extrémité, milieu, intersection, perpendiculaire, centre, quadrant… (F3) ; Ortho pour les tracés horizontaux et verticaux (F8).
+- Zoom Ctrl+molette autour du point sous le pointeur.
+- Blocs (détails, vues, cartouches) : déplacer, mettre à l'échelle ou supprimer un détail avec ses annotations ; créer un bloc par rectangle ; échelle propre à un détail.
+- Retouches pour ifcplans : Document > Exporter > « Retouches ifcplans » ; elles sont aussi gardées dans le PDF enregistré en « Modifiables ».
+- Les PDF « Modifiables » enregistrés avec les versions précédentes s'ouvrent comme avant (cotes reprises à l'identique).
+- Détail complet dans les notes de version, sur la page de téléchargement.
+
+Cotes (onglet Mesure > Cote).
+- Pose en 3 clics : premier point, second point, puis position de la ligne de cote (aperçu en direct). Orientation automatique :
+  horizontale ou verticale si les points sont à moins de 15° d'un axe, alignée sinon ; avant le 3e clic, H, V ou A l'imposent ; Échap annule.
+- Après la pose : poignées sur les deux points, sur la ligne de cote (décalage) et sur le texte ; la valeur suit les points.
+- Double-clic : texte forcé (ex. « env. 2100 ») ; champ vide = retour à la valeur calculée.
+- Valeur à l'échelle de la cote, sinon de son bloc, sinon de la page ; une cote horizontale ou verticale mesure la longueur sur son axe.
+  Panneau Propriétés : orientation, extrémités (flèches, traits obliques ou points).
+- Les nouvelles cotes ont leur valeur du côté opposé aux points cotés ; les cotes des fichiers précédents gardent leur dessin.
+
+Accroches et zoom.
+- Accroches aux traits du plan et aux annotations, avec repère à l'écran ; bouton « Accroches » et menu des types dans la barre d'état
+  (F3) ; Ortho (F8) ; Alt maintenue : pas d'accroche pour ce clic.
+- Ctrl+molette zoome autour du point sous le pointeur (le point reste sous la souris).
+
+Blocs (onglet Mesure > Blocs).
+- Les blocs de la page s'affichent en pointillés ; clic = sélection, glisser = déplacement (Maj : horizontal ou vertical), coin = mise à
+  l'échelle (Maj : pas de 5 %), Entrée ou double-clic = propriétés et échelle en %, Suppr = suppression, Échap = désélection.
+- Le dessin du bloc et les annotations rattachées suivent ; les cotes d'un détail mis à l'échelle gardent leur valeur réelle.
+- Glisser un rectangle dans une zone libre crée un bloc ; les annotations qu'il contient lui sont rattachées, celles posées ensuite aussi.
+- Échelle propre d'un détail : boutons Échelle ou Calibrer, « Appliquer à » le bloc.
+- Plan dont le dessin du bloc n'est pas déclaré par son générateur : l'ancienne zone est masquée en blanc et la région recopiée à sa
+  nouvelle place.
+
+Plans ifcplans.
+- « Retouches ifcplans » écrit « nom_retouches.json » : blocs et annotations déplacés, mis à l'échelle, modifiés, supprimés ou ajoutés
+  depuis l'ouverture du PDF ; ifcplans les réapplique à la régénération des plans. Enregistré en « Modifiables », le PDF les contient
+  aussi ; à la réouverture, les nouvelles retouches s'ajoutent à la suite.
+- Format des PDF « Modifiables » : version 2 (contrat d'échange Orical PDF / ifcplans, schémas JSON publiés dans le dépôt). Les fichiers
+  de la version 1 s'ouvrent et se réenregistrent sans changement visible ; un Orical PDF antérieur à 1.6.0 ouvre un fichier enregistré
+  en 1.6.0 avec ses annotations figées (visibles, non modifiables).
+- Aide (F1) : rubriques « Cotes associatives », « Accroches et Ortho », « Blocs » et « Retouches pour ifcplans » ; nouveaux raccourcis.
 
 ## 1.5.0 — 2026-11-26
 - Impression : un document part toujours en UNE seule tâche (agrafage, recto-verso et copies corrects, même avec des pages de formats ou d'orientations différents).

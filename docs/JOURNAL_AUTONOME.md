@@ -160,4 +160,4 @@ Branche `orical-cotes-accroches-blocs` (depuis `main`, 116a012 = 1.5.0). Rien n'
 - Aide intégrée : rubriques « Cotes associatives », « Accroches et Ortho », « Blocs », « Retouches pour ifcplans », raccourcis F3, F8,
   H / V / A, Ctrl+molette ; « Distance ou Cote ? » corrigée (texte du côté opposé aux points pour les nouvelles cotes). README (fonctions,
   architecture, limites), CHANGELOG (section « Non publié »), contrat § 15 (écarts d'implémentation à valider avec ifcplans).
-- Version de package.json NON changée (1.5.0) : pas de publication demandée.
+- Version de package.json NON changée (1.5.0) à ce stade ; publiée ensuite en 1.6.0 (2026-12-03, sur demande de l'utilisateur).

@@ -42,8 +42,9 @@ commits), puis ATTENDRE le « go » de l'utilisateur. Ne jamais prétendre avoir
 - Rapports courts : sans répéter ce qui n'a pas changé ; « Ce que je n'ai PAS pu tester » et la checklist manuelle restent complètes.
 
 ## État du projet
-BRANCHE `orical-cotes-accroches-blocs` (2026-12-03, prompt autonome, NON poussée, NON fusionnée ; version laissée à 1.5.0, CHANGELOG
-« Non publié ») : contrat Orical / ifcplans `docs/FORMAT_ECHANGE_ORICAL_IFCPLANS.md` (§ 15 = écarts d'implémentation), schémas
+Version : 1.6.0 (2026-12-03) : branche `orical-cotes-accroches-blocs` fusionnée en avance rapide dans main, commit « release: 1.6.0 »,
+tag v1.6.0, Release publique « Orical PDF 1.6.0 » (Setup, Portable, SHA256SUMS.txt ; tests manuels à faire APRÈS publication, correctif
+si besoin ; seule la suite rapide npm test a été relancée avant le build de publication). Contenu de la 1.6.0 : contrat Orical / ifcplans `docs/FORMAT_ECHANGE_ORICAL_IFCPLANS.md` (§ 15 = écarts d'implémentation), schémas
 `docs/schemas/`, journal `docs/JOURNAL_AUTONOME.md` (décisions et questions ouvertes par phase). Modules : `zoom-anchor` (Ctrl+molette),
 `osnap` + `osnap-ui` (accroches F3, Ortho F8), `dimension` + `dimension-ui` (cote 3 clics, H / V / A, poignées p0 / p1 / dimoff /
 dimtxt, double-clic = textOverride), `blocs` + `bloc-pdf` + `bloc-ui` (outil « Blocs » de l'onglet Mesure ; réécriture du Do de la Form
@@ -53,8 +54,8 @@ v1 relu (cotes migrées, `textAnchor: 'above'`) ; un Orical antérieur lit un v2
 A.hooks.pageExtra, outil.escape(doc) (Échap distinct de cancel, qui est aussi appelé au zoom / syncPages). Tests ajoutés : test-zoom-anchor,
 test-osnap, test-dimension, test-blocs, test-retouches, test-format-v2 (schémas + v1 au pixel ; `test/lib/json-schema-lite.js`) ; UI :
 test-zoom-ui, test-osnap-ui, test-dimension-ui, test-blocs-ui, test-retouches-ui. Suite complète verte une fois (npm test, licences,
-test:ui) ; npm run dist OK (Setup / Portable 1.5.0 = contenu de la branche, NON publiables tels quels) ; dépaqueté : home, blocs, retouches
-verts. NON testé : installation, test:update, test:packaged complet.
+test:ui) sur la branche ; dépaqueté : home, blocs, retouches verts. NON testé : installation, test:update, test:packaged complet.
+Avant : 1.5.0 PUBLIÉE (Release « Orical PDF 1.5.0 », construite sur un autre poste).
 Version : 1.5.0 (2026-11-26) : code sur main + tag v1.5.0 ; Release GitHub NON créée : installeur NON construit sur ce poste (Smart App
 Control appliqué, VerifiedAndReputablePolicyState = 1 : « spawn UNKNOWN » à la génération du désinstalleur ; JAMAIS modifier SAC) ; à faire sur
 un poste sans SAC : `npm ci`, `npm run dist`, test:packaged, test:update (1.4.0 → 1.5.0 par-dessus), `npm run checksums`,
