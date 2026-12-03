@@ -93,7 +93,7 @@ function finish(doc) {
   A.setTmp(doc, s.rec, null);
   const spec = SPEC[s.type];
   if (s.points.length < (spec.n || spec.min)) return true;
-  if (s.type === 'm-calib') { openScale(doc, dist(s.points[0], s.points[1]), s.rec.index); return true; }
+  if (s.type === 'm-calib') { openScale(doc, dist(s.points[0], s.points[1]), s.rec.index, { points: s.points }); return true; }
   if (s.type === 'm-hole') { addHole(doc, s.rec.index, s.points); return true; }
   const o = s.type === 'm-dim' ? dimObject(s, s.points) : Object.assign(clone(A.defaultsOf(s.type)), { type: s.type, page: s.rec.index, points: s.points });
   A.afterCreate(doc, DocModel.addEdit(doc, o));
@@ -173,11 +173,25 @@ function setMode(mode) {
   $('mc-pts').hidden = mode !== 'pts';
 }
 
-export function openScale(doc, pickedPt, pageIdx) {
+// o.points : points du calibrage (bloc qui les contient présélectionné) ; o.bloc : id du bloc présélectionné.
+export function openScale(doc, pickedPt, pageIdx, o) {
   if (!doc) return;
   const page = pageIdx === undefined ? doc.page : pageIdx;
   dlg = { doc, page, picked: pickedPt || 0, mode: pickedPt ? 'pts' : 'ratio' };
-  const sc = doc.measure.scales[page];
+  // Cible : la page, ou un bloc de la page (échelle propre d'un détail, contrat § 4)
+  const blocs = (doc.blocs || []).filter((b) => b.page === page);
+  const tsel = $('mc-target');
+  tsel.replaceChildren();
+  const opt = (v, t) => { const x = document.createElement('option'); x.value = v; x.textContent = t; tsel.append(x); };
+  opt('', `Page ${page + 1}`);
+  for (const b of blocs) opt(b.id, `Bloc ${b.id}${b.label ? ' : ' + b.label : ''}`);
+  const mid = o && o.points ? [(o.points[0][0] + o.points[1][0]) / 2, (o.points[0][1] + o.points[1][1]) / 2] : null;
+  const pre = (o && o.bloc) || (mid && window.Blocs.at(doc.blocs || [], page, mid) || {}).id || '';
+  tsel.value = pre;
+  $('mc-target-row').hidden = !blocs.length;
+  const target = () => blocs.find((b) => b.id === tsel.value) || null;
+  dlg.target = target;
+  const sc = target() ? target().scale || null : doc.measure.scales[page];
   const sel = $('mc-preset');
   sel.replaceChildren();
   for (const n of Measure.PRESETS) { const o = document.createElement('option'); o.value = String(n); o.textContent = String(n); sel.append(o); }
@@ -188,9 +202,10 @@ export function openScale(doc, pickedPt, pageIdx) {
   else sel.value = '50';
   $('mc-custom').disabled = sel.value !== 'custom';
   $('mc-all').checked = false;
+  $('mc-all').disabled = !!target();
   $('mc-len').value = '';
   $('mc-picked').textContent = dlg.picked ? `${Measure.fmtNum(dlg.picked * Measure.MM_PER_PT, 1)} mm sur le papier` : 'aucune : utilisez « Tracer deux points… »';
-  $('mcdlg-title').textContent = `Échelle de la page ${page + 1}`;
+  $('mcdlg-title').textContent = target() ? `Échelle du bloc ${target().id}` : `Échelle de la page ${page + 1}`;
   $('mc-note').textContent = `Échelle actuelle : ${Measure.scaleLabel(sc)}. Une échelle fausse fausse toutes les mesures de la page.`;
   $('mc-clear').disabled = !sc;
   setMode(dlg.mode);
@@ -202,6 +217,13 @@ function closeScale() { $('mcdlg').hidden = true; dlg = null; }
 
 function applyScale(scale) { // scale null : supprime
   const { doc, page } = dlg;
+  const tb = dlg.target && dlg.target();
+  if (tb) { // échelle d'un bloc
+    DocModel.setBlocs(doc, (list) => list.map((b) => { if (b.id !== tb.id) return b; const x = Object.assign({}, b); if (scale) x.scale = scale; else delete x.scale; return x; }));
+    closeScale();
+    A.changed(doc);
+    return;
+  }
   const pages = $('mc-all').checked ? Array.from({ length: V.pageCount(doc) }, (_, i) => i) : [page];
   DocModel.setMeasure(doc, (m) => {
     const scales = Object.assign({}, m.scales);
@@ -228,6 +250,13 @@ function okScale() {
 function initScaleDialog() {
   $('mc-tab-ratio').addEventListener('click', () => dlg && setMode('ratio'));
   $('mc-tab-pts').addEventListener('click', () => dlg && setMode('pts'));
+  $('mc-target').addEventListener('change', () => { // cible changée : la boîte se recharge (échelle actuelle de la cible), saisie gardée
+    if (!dlg) return;
+    const d = dlg, len = $('mc-len').value, unit = $('mc-unit').value;
+    openScale(d.doc, d.picked, d.page, { bloc: $('mc-target').value || '' });
+    $('mc-len').value = len; $('mc-unit').value = unit;
+    setMode(d.mode);
+  });
   $('mc-preset').addEventListener('change', () => { $('mc-custom').disabled = $('mc-preset').value !== 'custom'; if (!$('mc-custom').disabled) $('mc-custom').focus(); });
   $('mc-ok').addEventListener('click', okScale);
   $('mc-cancel').addEventListener('click', closeScale);

@@ -310,7 +310,7 @@
       const kept = EditableState.writable(edits, assets && assets.measure).filter((e) => pages[e.page]);
       if (kept.length || (ed.numbering && ed.numbering.length && numPrims.length)) {
         const st = EditableState.build({
-          pages: pages.length, edits: kept.map((e) => (e.type === 'field' && renamed[e.name] ? Object.assign({}, e, { name: renamed[e.name] }) : e)), nextId: ed.nextId,
+          pages: pages.length, blocs: ((assets && assets.measure && assets.measure.blocs) || []).filter((b) => pages[b.page]), retouches: (ed && ed.retouches) || null, edits: kept.map((e) => (e.type === 'field' && renamed[e.name] ? Object.assign({}, e, { name: renamed[e.name] }) : e)), nextId: ed.nextId,
           measure: assets && assets.measure, numbering: numPrims.length ? ed.numbering : [], streams: edOut ? edOut.streams : [], images: edOut ? edOut.images : {},
           fields: created.filter((e) => pages[e.page]).map((e) => renamed[e.name] || e.name),
         });

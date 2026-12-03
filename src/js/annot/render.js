@@ -108,6 +108,7 @@ export function renderPage(doc, rec) {
     const info = { box: rec.box, rot: ((rec.page.rotate + (rec.desc.rot || 0)) % 360 + 360) % 360, index: rec.index };
     for (const p of window.Numbering.primitives(lab[rec.index], info, measure)) rec.gNum.append(primToSvg(rec, p));
   }
+  for (const h of hooks.pageExtra) h(doc, rec);
   renderSelection(doc, rec);
   renderTemp(doc, rec);
 }

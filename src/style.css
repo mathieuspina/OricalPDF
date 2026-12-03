@@ -788,3 +788,11 @@ body[data-anim=none] .mw-result[data-loop="1"] svg { animation: none; }
 .osnap-mark { pointer-events: none; }
 .osnap-guide { fill: none; stroke: #d6336c; stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
 .osnap-tip { font: 11px system-ui, sans-serif; fill: #fff; paint-order: stroke; stroke: #d6336c; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+
+/* Blocs (bloc-ui.js) : régions de dessin, visibles avec l'outil Blocs */
+.annot .blocs .bloc-box { fill: rgba(30, 110, 220, 0.04); stroke: #1e6edc; stroke-width: 1.2; stroke-dasharray: 6 4; pointer-events: none; }
+.annot .blocs .bloc-box.sel { fill: rgba(30, 110, 220, 0.08); stroke-dasharray: none; stroke-width: 1.6; }
+.annot .blocs .bloc-box.new { fill: rgba(30, 110, 220, 0.06); stroke-dasharray: 3 3; }
+.annot .blocs .bloc-label { font: 600 11px system-ui, sans-serif; fill: #1e6edc; paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; }
+.annot .blocs .bloc-handle { fill: #fff; stroke: #1e6edc; stroke-width: 1.4; pointer-events: none; }
+.docview .viewer.tool-bloc .page { cursor: crosshair; }

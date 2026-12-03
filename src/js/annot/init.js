@@ -20,6 +20,7 @@ V.hooks.pageBuilt = (doc, rec) => {
   rec.gCovers = g('covers');
   rec.gObjs = g('objs');
   rec.gNum = g('num');
+  rec.gBlocs = g('blocs');
   rec.gHover = g('hover');
   rec.gSel = g('sel');
   rec.gTmp = g('tmp');

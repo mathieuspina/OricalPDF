@@ -29,6 +29,7 @@
       protect: null, // protection à l'enregistrement {userPassword, ownerPassword?, permissions?} ; null = aucune (hors historique)
       ocr: {}, // texte reconnu par uid de page { [uid]: enregistrement (voir src/ocr.js, immuable) }, dans l'historique
       numbering: [], // règles de numérotation des pages (voir src/numbering.js), dans l'historique
+      blocs: [], // blocs (régions de dessin, voir src/blocs.js ; page = indice de doc.pages), dans l'historique
       pages: null, // liste de pages (voir src/page-ops.js), dans l'historique ; null tant que le visionneur ne l'a pas initialisée
       sources: {}, // octets des sources de pages ajoutées ({ [src]: { bytes, name } }) ; la source '0' est doc.bytes (hors historique, jamais retirées)
       nextUid: 1,
@@ -51,7 +52,7 @@
 
   // Applique `mutator(doc)` en sauvegardant l'état précédent pour Annuler.
   // Les piles contiennent { edits, sid } : instantané des modifications et identifiant de cet état.
-  const snapshot = (doc) => ({ edits: clone(doc.edits), measure: clone(doc.measure), numbering: clone(doc.numbering), ocr: Object.assign({}, doc.ocr), info: doc.info ? clone(doc.info) : null, clean: doc.clean ? clone(doc.clean) : null, form: doc.form ? clone(doc.form) : null, pages: doc.pages ? clone(doc.pages) : null, sid: doc.stateId });
+  const snapshot = (doc) => ({ edits: clone(doc.edits), blocs: clone(doc.blocs || []), measure: clone(doc.measure), numbering: clone(doc.numbering), ocr: Object.assign({}, doc.ocr), info: doc.info ? clone(doc.info) : null, clean: doc.clean ? clone(doc.clean) : null, form: doc.form ? clone(doc.form) : null, pages: doc.pages ? clone(doc.pages) : null, sid: doc.stateId });
 
   function commit(doc, mutator) {
     doc.undo.push(snapshot(doc));
@@ -77,6 +78,7 @@
 
   function jump(doc, entry) {
     doc.edits = entry.edits;
+    if (entry.blocs) doc.blocs = entry.blocs;
     if (entry.measure) doc.measure = entry.measure;
     if (entry.numbering) doc.numbering = entry.numbering;
     if (entry.ocr) doc.ocr = entry.ocr;
@@ -98,9 +100,13 @@
   }
 
   // Ajoute une modification (avec historique) et renvoie son id.
+  // Crochets : onAdd(doc, objet) juste avant l'ajout d'un objet NOUVEAU (création, collage, duplication), ex. rattachement à un bloc.
+  const hooks = { onAdd: [] };
+  const prepared = (doc, edit, id) => { const o = Object.assign({}, edit, { id }); for (const h of hooks.onAdd) h(doc, o); return o; };
+
   function addEdit(doc, edit) {
     const id = doc.nextId++;
-    commit(doc, () => { doc.edits.push(Object.assign({}, edit, { id })); });
+    commit(doc, () => { doc.edits.push(prepared(doc, edit, id)); });
     return id;
   }
 
@@ -108,7 +114,7 @@
   function addEdits(doc, list) {
     const ids = [];
     commit(doc, () => {
-      for (const e of list) { const id = doc.nextId++; ids.push(id); doc.edits.push(Object.assign({}, e, { id })); }
+      for (const e of list) { const id = doc.nextId++; ids.push(id); doc.edits.push(prepared(doc, e, id)); }
     });
     return ids;
   }
@@ -160,12 +166,14 @@
 
   // Liste de pages (voir src/page-ops.js). initPages : état de départ, hors historique.
   function initPages(doc, list, nextUid) { doc.pages = list; doc.nextUid = nextUid; }
-  const pageState = (doc) => ({ pages: doc.pages, edits: doc.edits, scales: doc.measure.scales, nextId: doc.nextId, nextUid: doc.nextUid });
+  const pageState = (doc) => ({ pages: doc.pages, edits: doc.edits, blocs: doc.blocs || [], scales: doc.measure.scales, nextId: doc.nextId, nextUid: doc.nextUid });
   // Applique un état issu de PageOps (pages, objets, échelles) en UNE étape d'historique.
   function setPagesState(doc, st) {
-    commit(doc, () => { if (doc.numbering.length && doc.pages) doc.numbering = Numbering.remap(doc.numbering, doc.pages, st.pages); if (doc.pages) doc.ocr = Ocr.remap(doc.ocr, doc.pages, st.pages); doc.pages = st.pages; doc.edits = st.edits; doc.measure.scales = st.scales; doc.nextId = st.nextId; doc.nextUid = st.nextUid; });
+    commit(doc, () => { if (doc.numbering.length && doc.pages) doc.numbering = Numbering.remap(doc.numbering, doc.pages, st.pages); if (doc.pages) doc.ocr = Ocr.remap(doc.ocr, doc.pages, st.pages); doc.pages = st.pages; doc.edits = st.edits; if (st.blocs) doc.blocs = st.blocs; doc.measure.scales = st.scales; doc.nextId = st.nextId; doc.nextUid = st.nextUid; });
     pruneSelection(doc);
   }
+  // Blocs (src/blocs.js) : patch = liste ou fonction (blocs) → liste, une étape d'historique.
+  function setBlocs(doc, patch) { commit(doc, () => { doc.blocs = typeof patch === 'function' ? patch(doc.blocs || []) : patch; }); }
   // Enregistre une source de pages (PDF inséré, page vierge) ; sans effet si elle existe déjà.
   function addSource(doc, id, src) { if (!doc.sources[id]) doc.sources[id] = src; }
 
@@ -211,5 +219,5 @@
     return store;
   }
 
-  return { createDoc, commit, undo, redo, addEdit, addEdits, removeEdit, removeEdits, updateEdit, updateEdits, setEdits, setMeasure, setNumbering, setOcr, setInfo, setFormValues, initPages, pageState, setPagesState, addSource, getEdit, markSaved, createStore };
+  return { createDoc, commit, undo, redo, addEdit, addEdits, removeEdit, removeEdits, updateEdit, updateEdits, setEdits, setMeasure, setNumbering, setOcr, setInfo, setFormValues, initPages, pageState, setPagesState, setBlocs, addSource, getEdit, markSaved, createStore, hooks };
 });

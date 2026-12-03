@@ -79,7 +79,7 @@ async function apply(doc, r, fileBytes) {
     bytes: new Uint8Array(r.base), fileBytes, editable: true, restored: true,
     pages: null, edits, nextId: Math.max(st.nextId || 1, 1 + Math.max(0, ...edits.map((e) => e.id || 0))),
     assets: { images }, measure: { scales: st.measure.scales || {}, unit: st.measure.unit || 'm', precision: st.measure.precision === undefined ? 2 : st.measure.precision, include: true },
-    numbering: [], undo: [], redo: [], selection: [],
+    numbering: [], blocs: st.blocs || [], undo: [], redo: [], selection: [],
   });
   if (r.values && Object.keys(r.values).length) doc.form = { values: Object.assign({}, doc.form ? doc.form.values : {}, r.values) };
   await V.openDocument(doc);

@@ -19,6 +19,7 @@ export function handleKey(doc, e) {
     if (r.poly) { cancelPending(doc); return true; }
     if (Object.values(extTools).some((t) => t.cancel && t.cancel(doc))) return true;
     if (r.drag) { cancelPending(doc); return true; }
+    if (extTools[doc.tool] && extTools[doc.tool].escape && extTools[doc.tool].escape(doc)) return true; // ex. bloc sélectionné : désélection avant de quitter l'outil
     if (doc.tool !== 'select') { setTool(doc, 'select'); return true; } // quitte l'outil actif
     if (doc.selection.length) { clearSelection(doc); return true; }
     return false;

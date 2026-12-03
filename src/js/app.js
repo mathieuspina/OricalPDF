@@ -17,6 +17,7 @@ import * as WinInt from './winint-ui.js';
 import * as CalloutUI from './callout-ui.js';
 import * as OsnapUI from './osnap-ui.js';
 import * as DimensionUI from './dimension-ui.js';
+import * as BlocUI from './bloc-ui.js';
 import * as RedactUI from './redact-ui.js';
 import * as FormsUI from './forms-ui.js';
 import * as FieldsUI from './fields-ui.js';
@@ -698,6 +699,7 @@ document.addEventListener('keydown', async (e) => {
   CalloutUI.initCallout();
   OsnapUI.initOsnap();
   DimensionUI.initDimension();
+  BlocUI.initBlocs();
   RedactUI.initRedact();
   FieldsUI.initFields();
   Help.initHelp();

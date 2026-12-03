@@ -39,7 +39,9 @@
     for (const e of st.edits) { const n = map[e.page]; if (n >= 0) edits.push(Object.assign({}, e, { page: n })); }
     const scales = {};
     for (const k of Object.keys(st.scales || {})) { const n = map[Number(k)]; if (n >= 0) scales[n] = st.scales[k]; }
-    return Object.assign({ pages, edits, scales, nextId: st.nextId, nextUid: st.nextUid }, extra || {});
+    const out = { pages, edits, scales, nextId: st.nextId, nextUid: st.nextUid };
+    if (st.blocs) { out.blocs = []; for (const b of st.blocs) { const n = map[b.page]; if (n >= 0) out.blocs.push(Object.assign({}, b, { page: n })); } } // blocs : suivent leur page (une copie de page n'en reçoit pas)
+    return Object.assign(out, extra || {});
   }
   const same = (n) => Array.from({ length: n }, (_, i) => i);
 

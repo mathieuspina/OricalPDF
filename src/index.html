@@ -313,6 +313,8 @@
 
           <button class="rbtn big" data-cmd="tool-m-calib" data-pressable title="Calibrer sur une longueur connue : cliquer deux points du plan"><span class="ico" data-icon="crosshair"></span><span class="lbl">Calibrer</span></button>
 
+          <button class="rbtn big" data-cmd="tool-bloc" data-pressable title="Blocs (détails, vues, cartouches) : cliquer un bloc pour le sélectionner, glisser pour le déplacer, coins = mise à l'échelle (Maj : par pas de 5 %), Suppr = supprimer avec ses annotations, glisser dans le vide = créer un bloc, Échap = désélectionner"><span class="ico" data-icon="layout-grid"></span><span class="lbl">Blocs</span></button>
+
         </div>
         <div class="rgroup-label">Échelle</div>
       </div>
@@ -525,6 +527,7 @@
         <label for="mc-len">Longueur réelle</label><div><input id="mc-len" type="number" min="0" step="any"> <select id="mc-unit" aria-label="Unité"><option value="mm">mm</option><option value="cm">cm</option><option value="m" selected>m</option></select></div>
         <label></label><button type="button" id="mc-draw" class="secondary">Tracer deux points sur le plan…</button>
       </div>
+      <div class="form-grid" id="mc-target-row" hidden><label for="mc-target">Appliquer à</label><select id="mc-target" title="La page entière, ou un bloc (détail, vue…) qui a sa propre échelle"></select></div>
       <div class="form-grid"><label for="mc-all">Toutes les pages</label><input id="mc-all" type="checkbox"></div>
       <p id="mc-note" class="muted small"></p>
       <div class="dialog-actions"><button id="mc-clear" class="secondary">Supprimer l'échelle</button><button id="mc-cancel" class="secondary">Annuler</button><button id="mc-ok" class="primary">Valider</button></div>
@@ -1000,6 +1003,8 @@
   <script src="print-layout.js"></script>
   <script src="print-compose.js"></script>
   <script src="shapes.js"></script>
+  <script src="blocs.js"></script>
+  <script src="bloc-pdf.js"></script>
   <script src="callout.js"></script>
   <script src="tech-stamps.js"></script>
   <script src="numbering.js"></script>

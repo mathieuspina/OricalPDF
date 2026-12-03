@@ -98,3 +98,31 @@ Branche `orical-cotes-accroches-blocs` (depuis `main`, 116a012 = 1.5.0). Rien n'
   migration v1 au pixel, PDF relu par pdf.js), `test-dimension-ui` (19 : 3 clics, H / V / A, Échap, 4 poignées, double-clic, Ctrl+Z) ;
   test-editable (52, version 2), test-measure, test-measure-render, test-measure-rotate, test-measure-ui, test-measure-rotate-ui,
   test-shapes, test-ribbon verts.
+
+## Phase 4 : blocs
+
+- `src/blocs.js` (pur) : modèle (bloc = id, page, bbox, label, kind, scale, xobject, origin), `operate` (déplacer, mettre à l'échelle
+  autour de l'origine ou d'un point donné, supprimer) sur { blocs, edits } : les objets `blocId` du bloc suivent (déplacement = règles de
+  chaque type, Shapes.translate ; échelle = positions / tailles / décalage et textOffset des cotes ; corps de texte et épaisseurs gardés).
+  **Choix** : une mise à l'échelle k divise le mm / pt du bloc (et de ses objets) par k : le dessin rapetisse, les cotes du détail gardent
+  leur valeur réelle (une échelle 1:5 devient 1:10 à 50 %).
+- `src/bloc-pdf.js` (pur) : lecteur du flux de contenu (chaînes, tableaux, dictionnaires, images en ligne ignorés ; q / Q / cm suivis),
+  `rewrite` : chaque « /Nom Do » de la Form XObject déclarée devient « q X cm /Nom Do Q », X = C · T · C⁻¹ (T exprimé dans le repère de la
+  page, quelle que soit la matrice courante) ; suppression = invocation retirée. Repli (pas de XObject déclarée, ou absente du flux) :
+  masque blanc opaque sur l'ancienne bbox + copie de la région (embedPage découpée) à sa nouvelle place ; signalé à l'utilisateur.
+  **Limite** : le repli efface aussi ce qui recouvre la bbox (autres traits) et la copie emporte ce qui est dans la bbox.
+- Le résultat est une nouvelle source de page `bkN` (comme le caviardage `rdN`) : une seule étape d'historique (pages, blocs, objets) ;
+  Ctrl+Z rétablit tout ; texte reconnu (OCR) de la page retiré (positions périmées). Les blocs suivent leur page dans les opérations de
+  pages (page-ops.remap ; une copie de page n'en reçoit pas : identifiants uniques), sont dans l'historique (DocModel.setBlocs), écrits
+  dans l'état v2 (pages à partir de 1) et relus à la restauration.
+- Interface `src/js/bloc-ui.js`, bouton « Blocs » (onglet Mesure, groupe Échelle) : blocs en pointillés avec l'outil actif ; clic =
+  sélection, glisser = déplacer (Maj : horizontal / vertical), coins = échelle autour du coin opposé (Maj : pas de 5 %), Suppr = supprimer
+  avec les objets rattachés, Entrée ou double-clic = propriétés (libellé, type, Form XObject, échelle en %), Échap = désélectionner (puis
+  quitter l'outil), glisser dans le vide = créer un bloc (boîte « Nouveau bloc »), objets contenus rattachés. Objet créé ou collé dans un
+  bloc : rattaché automatiquement (DocModel.hooks.onAdd).
+- Calibrage par bloc : boîte Échelle, liste « Appliquer à » (page ou bloc ; présélection du bloc qui contient les 2 points du calibrage) ;
+  échelle écrite sur le bloc (`source: "calibration"` ou `ratio`), « Toutes les pages » désactivé dans ce cas.
+- Crochets ajoutés : `hooks.pageExtra` (calque `rec.gBlocs`), `escape(doc)` d'un outil (Échap distinct de `cancel`, appelé aussi au zoom).
+- Tests : `test-blocs` (37 : matrices, opérations, échelles réelles, page-ops, lecteur de flux, réécriture XObject et repli au pixel avec
+  pdf.js, état v2), `test-blocs-ui` (24 : création, rattachement, échelle du bloc, déplacement réécrit vérifié dans le PDF exporté, échelle
+  50 %, Suppr, Ctrl+Z, Échap).
