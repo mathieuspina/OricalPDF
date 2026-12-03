@@ -126,3 +126,25 @@ Branche `orical-cotes-accroches-blocs` (depuis `main`, 116a012 = 1.5.0). Rien n'
 - Tests : `test-blocs` (37 : matrices, opérations, échelles réelles, page-ops, lecteur de flux, réécriture XObject et repli au pixel avec
   pdf.js, état v2), `test-blocs-ui` (24 : création, rattachement, échelle du bloc, déplacement réécrit vérifié dans le PDF exporté, échelle
   50 %, Suppr, Ctrl+Z, Échap).
+
+## Phase 5 : retouches pour ifcplans
+
+- `src/retouches.js` (pur) : `diff(base, courant)` compare l'état à l'OUVERTURE (premier instantané de l'historique, jamais tronqué ;
+  sinon l'état courant) et l'état courant, par `id` d'objet et de bloc → deleteBloc, moveBloc (taille gardée : delta + origin), scaleBloc
+  (facteurs x / y + point fixe calculé), delete, move (champs de position du contrat : m-dim p1 / p2 / offset / textOffset, callout
+  x / y / tip, texte x / y / rot, autres : cx, cy, w, h, rot, points…), edit (autres champs modifiés seulement ; m-dim : textOverride =
+  lockedText), add (objet complet au format v2). Pages à partir de 1, `stableId` / `sourceId` / `blocId` portés. Zones de caviardage
+  jamais exportées. Ordre : blocs, suppressions, déplacements, modifications, ajouts.
+- **Choix** : l'export est un écart d'ÉTAT (pas un journal d'actions) : un objet déplacé trois fois donne un seul « move » (de la position
+  d'ouverture à la position finale), ce que le contrat autorise (« dernière position gagne »). Les objets d'un bloc déplacé reçoivent aussi
+  leur « move » (positions absolues cohérentes avec le delta du bloc).
+- Sessions successives : les retouches embarquées dans l'état sont relues à la restauration (`doc.retouchesPrev`) ; l'export et
+  l'enregistrement suivants AJOUTENT les nouvelles opérations à la suite et gardent `source` d'origine (nom, empreinte du PDF ouvert la
+  première fois). `source.hash` = SHA-256 du fichier tel qu'ouvert (`fileBytes`, sinon les octets d'origine).
+- Interface : Document > Exporter > « Retouches ifcplans » (`ifc-retouches`) → `<nom>_retouches.json` (UTF-8, indenté) ; enregistrement
+  « Modifiables » : `OricalPDFState.retouches` (null s'il n'y a ni écart ni retouche antérieure). Une copie (Ctrl+D, collage, page
+  dupliquée) perd son `stableId` (ce n'est plus l'objet du générateur, elle part en « add »).
+- `source.affaire` : omise (aucune métadonnée d'affaire lue à ce stade ; `doc.affaire` prévu). **Question ouverte** : où ifcplans place
+  l'affaire dans le PDF (Info / XMP / état) pour qu'Orical la reprenne.
+- Tests : `test-retouches` (23 : chaque type d'opération, ordre, aucun écart, format, horodatage, validation, nom, sessions),
+  `test-retouches-ui` (18 : 3 sessions, export par le bouton, empreinte, copie sans stableId, retouches embarquées relues puis complétées).

@@ -18,6 +18,7 @@ import * as CalloutUI from './callout-ui.js';
 import * as OsnapUI from './osnap-ui.js';
 import * as DimensionUI from './dimension-ui.js';
 import * as BlocUI from './bloc-ui.js';
+import * as RetouchesUI from './retouches-ui.js';
 import * as RedactUI from './redact-ui.js';
 import * as FormsUI from './forms-ui.js';
 import * as FieldsUI from './fields-ui.js';
@@ -170,7 +171,7 @@ async function saveDoc(doc, o) {
     const warns = [];
     const rep = {};
     const exo = { warn: (m) => warns.push(m), encrypt: o && 'encrypt' in o ? o.encrypt : (doc.protect || null), useObjectStreams: o && o.bytes ? true : o && o.useObjectStreams };
-    if (mode.editable) Object.assign(exo, EditUI.exportOptions(doc, rep));
+    if (mode.editable) { Object.assign(exo, EditUI.exportOptions(doc, rep)); exo.editable.retouches = await RetouchesUI.compute(doc); } // retouches ifcplans embarquées (contrat § 9)
     // octets précalculés (optimisation) : aplatis ; en modifiable, recalculés avec les mêmes options (flux d'objets)
     const bytes = o && o.bytes && !mode.editable ? o.bytes : await V.exportBytes(doc, null, exo);
     const r = await api.saveAs(bytes, g.name || doc.name, doc.path, g.forbid ? { forbid: g.forbid } : undefined);
@@ -460,6 +461,7 @@ Object.assign(commands, Measures.commands);
 Docs.hooks.save = (d, o) => saveDoc(d, o);
 for (const k of Object.keys(FormsUI.commands)) commands[k] = () => { const d = active(); if (d) FormsUI.exec(k, d); };
 commands['doc-compare'] = () => CompareUI.open(active());
+commands['ifc-retouches'] = () => RetouchesUI.exportFile(active());
 Pages.hooks.ocr = (d) => OcrUI.commands['pg-ocr'](d);
 for (const k of Object.keys(OcrUI.commands)) if (k !== 'pg-ocr') commands[k] = () => { const d = active(); if (d) OcrUI.commands[k](d); };
 for (const k of Object.keys(Docs.commands)) commands[k] = () => { const d = active(); if (d) Docs.exec(k, d); };
@@ -700,6 +702,7 @@ document.addEventListener('keydown', async (e) => {
   OsnapUI.initOsnap();
   DimensionUI.initDimension();
   BlocUI.initBlocs();
+  RetouchesUI.initRetouches();
   RedactUI.initRedact();
   FieldsUI.initFields();
   Help.initHelp();
