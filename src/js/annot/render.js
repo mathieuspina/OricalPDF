@@ -5,7 +5,7 @@ import * as V from '../viewer.js';
 import * as Settings from '../settings.js';
 
 const { DocModel, PdfEdit, Shapes, PDFLib, TextInfo } = window;
-import { hooks, measure, rgb, rt, scaleOf, svgEl, toPx } from './common.js';
+import { hooks, measure, measureCtx, rgb, rt, scaleOf, svgEl, toPx } from './common.js';
 import { setTool } from './events.js';
 import { renderSelection } from './select.js';
 
@@ -69,7 +69,7 @@ export function objectGroup(rec, o, id) {
   g.dataset.id = id;
   if (o.type === 'field' && rec.docRef.runtime && rec.docRef.runtime.fieldPreview) return g; // prévisualisation : le calque de remplissage remplace l'aperçu
   const pageRot = (((rec.page && rec.page.rotate) || 0) + ((rec.desc && rec.desc.rot) || 0)) % 360; // champs : texte droit sur page pivotée
-  for (const p of Shapes.primitives(o, measure, { measure: rec.docRef.measure, pageRot })) g.append(primToSvg(rec, p));
+  for (const p of Shapes.primitives(o, measure, { measure: measureCtx(rec.docRef), pageRot })) g.append(primToSvg(rec, p));
   return g;
 }
 
@@ -123,7 +123,7 @@ export function renderTemp(doc, rec) {
   if (hooks.tmpExtra) hooks.tmpExtra(doc, rec); // repère d'accroche (osnap-ui), aussi pendant le glisser d'une poignée
 }
 function drawTmp(doc, rec, t) {
-  if (t.obj) for (const p of Shapes.primitives(t.obj, measure, { measure: doc.measure, pageRot: (((rec.page && rec.page.rotate) || 0) + ((rec.desc && rec.desc.rot) || 0)) % 360 })) rec.gTmp.append(primToSvg(rec, p));
+  if (t.obj) for (const p of Shapes.primitives(t.obj, measure, { measure: measureCtx(doc), pageRot: (((rec.page && rec.page.rotate) || 0) + ((rec.desc && rec.desc.rot) || 0)) % 360 })) rec.gTmp.append(primToSvg(rec, p));
   if (t.band) {
     const [a, b] = t.band;
     const el = svgEl('rect');

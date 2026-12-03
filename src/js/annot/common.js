@@ -46,7 +46,7 @@ export const isTextType = (t) => t === 'add' || t === 'note' || t === 'replace' 
 // snapPoint(doc, rec, pt, ev, { from, exclude }) → point accroché ; snapEnd(doc) : fin d'un glisser (repère retiré) ;
 // tmpExtra(doc, rec) : dessin ajouté au calque temporaire (repère d'accroche) ; handles(o, scale) / handleDrag(o, handle, p, m, doc, rec) :
 // poignées propres à un type (cote associative).
-export const hooks = { snapPoint: null, snapEnd: null, tmpExtra: null, handles: {}, handleDrag: {}, beforeAdd: [] }; // beforeAdd(doc, copies) : avant l'ajout de copies (Ctrl+D, collage)
+export const hooks = { snapPoint: null, snapEnd: null, tmpExtra: null, handles: {}, handleDrag: {}, dblclick: {}, beforeAdd: [] }; // beforeAdd(doc, copies) : avant l'ajout de copies (Ctrl+D, collage)
 
 // ----------------------------------------------------------------------------- coordonnées
 export function localXY(rec, ev) {

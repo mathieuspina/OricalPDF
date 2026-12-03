@@ -23,6 +23,7 @@ export function handleKey(doc, e) {
     if (doc.selection.length) { clearSelection(doc); return true; }
     return false;
   }
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && extTools[doc.tool] && extTools[doc.tool].key && extTools[doc.tool].key(doc, e)) return true; // touches propres à un outil (cote : H / V / A)
   if (e.key === 'Enter' && r.poly) { finishPoly(doc); return true; }
   if (e.key === 'Enter' && extTools[doc.tool] && extTools[doc.tool].finish && extTools[doc.tool].finish(doc)) return true;
   const ctrl = e.ctrlKey || e.metaKey;

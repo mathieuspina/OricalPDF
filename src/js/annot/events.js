@@ -5,7 +5,7 @@ import * as V from '../viewer.js';
 import * as Settings from '../settings.js';
 
 const { DocModel, PdfEdit, Shapes, PDFLib, TextInfo } = window;
-import { PLACE_TOOLS, POLY_TOOLS, SHAPE_TOOLS, TOOLS, clone, defaultsOf, extTools, isTextType, localXY, pdfPoint, rt, scaleOf, textAngle } from './common.js';
+import { PLACE_TOOLS, POLY_TOOLS, SHAPE_TOOLS, TOOLS, clone, defaultsOf, extTools, hooks, isTextType, localXY, pdfPoint, rt, scaleOf, textAngle } from './common.js';
 import { polyClick, startBand, startCreateDrag, startErase, startHandleDrag, startMove, startPen } from './drag.js';
 import { clearPlacing, placeAt } from './place.js';
 import { renderAll, setTmp } from './render.js';
@@ -85,6 +85,7 @@ export function onPageMouseDown(doc, rec, ev) {
 export function onPageDblClick(doc, rec, ev) {
   if (doc.tool !== 'select') return;
   const hit = hitObject(doc, rec, pdfPoint(rec, ev));
+  if (hit && hooks.dblclick[hit.type]) { hooks.dblclick[hit.type](doc, rec, hit, ev); return; } // ex. texte forcé d'une cote
   if (hit && isTextType(hit.type)) editExisting(doc, rec, hit);
 }
 

@@ -119,7 +119,7 @@ async function pdfTexts(file) {
     t = await texts();
     check('angle droit : 90,00°', t.includes('90,00°'), t);
     await c.click('#rpanel-measure [data-cmd=tool-m-dim]'); await sleep(150);
-    await click(400, 650); await click(500, 650);
+    await click(400, 650); await click(500, 650); await click(450, 670); // 3e clic : position de la ligne de cote
     t = await texts();
     check('cote : valeur 100 pt à 1:50 = 1,76 m', t.includes('1,76 m'), t);
     await c.click('#rpanel-measure [data-cmd=tool-m-circle]'); await sleep(150);

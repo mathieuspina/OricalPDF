@@ -5,7 +5,7 @@ import * as V from '../viewer.js';
 import * as Settings from '../settings.js';
 
 const { DocModel, PdfEdit, Shapes, PDFLib, TextInfo } = window;
-import { localXY, measure, scaleOf, svgEl, toPx, tolOf } from './common.js';
+import { hooks, localXY, measure, scaleOf, svgEl, toPx, tolOf } from './common.js';
 import { renderAll, shown } from './render.js';
 
 // ----------------------------------------------------------------------------- sélection : contours et poignées
@@ -23,6 +23,7 @@ export function outlineCorners(o) {
 // Poignées de l'objet : [{ name, x, y }] en coordonnées PDF.
 export const ROT_OFFSET_PX = 26;
 export function handlesOf(o, scale) {
+  if (hooks.handles[o.type]) return hooks.handles[o.type](o, scale); // poignées propres à un type (cote associative)
   const k = Shapes.kindOf(o);
   const out = [];
   if (k === 'points' && (o.type === 'line' || o.type === 'arrow')) {
@@ -103,6 +104,8 @@ export function renderSelection(doc, rec) {
     if (h.name === 'rot') { el.setAttribute('cx', x); el.setAttribute('cy', y); el.setAttribute('r', 6); }
     else { el.setAttribute('x', x - 4.5); el.setAttribute('y', y - 4.5); el.setAttribute('width', 9); el.setAttribute('height', 9); el.setAttribute('rx', h.name[0] === 'p' ? 4.5 : 1.5); }
     el.setAttribute('class', 'sel-handle');
+    el.setAttribute('data-h', h.name);
+    if (h.title) { const t = svgEl('title'); t.textContent = h.title; el.append(t); }
     g.append(el);
   }
 }

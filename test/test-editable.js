@@ -134,8 +134,8 @@ async function pixels(bytes) { const im = await loadImage(Buffer.from(bytes)); c
     check('numérotation : indices → nouveaux identifiants à la réouverture', back[0].fromU === 2 && back[0].toU === 3 && back[1].fromU === null && !('fromI' in back[0]));
     const st = ES.build({ pages: 1, edits: [{ id: 4, type: 'rect', page: 0 }], measure: { scales: { 0: 0.5 }, unit: 'mm', precision: 1 } });
     const rt = ES.parse(ES.serialize(st));
-    check('état : version 1, aller-retour JSON, nextId déduit', rt.ok && rt.state.v === 1 && rt.state.nextId === 5 && rt.state.measure.unit === 'mm');
-    check('état : version future → repli « version »', ES.parse(JSON.stringify(Object.assign({}, st, { v: 2 }))).reason === 'version');
+    check('état : version 2 (contrat ifcplans), aller-retour JSON, nextId déduit', st.v === 2 && rt.ok && rt.state.v === 2 && rt.state.nextId === 5 && rt.state.measure.unit === 'mm');
+    check('état : version future → repli « version »', ES.parse(JSON.stringify(Object.assign({}, st, { v: 3 }))).reason === 'version');
     check('état : JSON illisible ou incohérent → repli « corrompu »', ES.parse('{').reason === 'corrompu' && ES.parse(JSON.stringify(Object.assign({}, st, { edits: [{ type: 'rect', page: 5 }] }))).reason === 'corrompu'
       && ES.parse(JSON.stringify(Object.assign({}, st, { streams: [{ i: 0, hash: 'zz' }] }))).reason === 'corrompu');
     check('détection par octets : présent / absent / vide', ES.detect(new TextEncoder().encode('x /Type /OricalPDFState y')) && !ES.detect(new TextEncoder().encode('/OricalPDFStat')) && !ES.detect(new Uint8Array(0)));

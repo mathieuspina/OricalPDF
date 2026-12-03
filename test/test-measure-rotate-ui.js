@@ -42,22 +42,24 @@ const readable = (deg) => deg > -90 + 1e-3 && deg <= 90 + 1e-3;
     await c.ev(`(()=>{const s=document.getElementById('mc-preset');s.value='50';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
     await c.click('#mc-ok'); await sleep(300);
 
-    // 1. Cote de droite à gauche (horizontale) : décalage par défaut (20 pt) → ligne de cote SOUS les points ; valeur au-dessus de la ligne de cote
+    // 1. Cote de droite à gauche (horizontale), ligne de cote placée SOUS les points (3e clic à y = 480). Cote v2 (contrat ifcplans) :
+    //    valeur du côté opposé au segment, donc sous la ligne de cote, et lisible (les cotes v1 gardent « au-dessus » : test-measure-rotate).
     await c.click('#rpanel-measure [data-cmd=tool-m-dim]'); await sleep(150);
-    await click(400, 500); await click(100, 500);
+    await click(400, 500); await click(100, 500); await click(250, 480);
     let t = await texts();
     const c1 = t.find((x) => x.s === '5,29 m');
     const line1 = await P(250, 480); // milieu de la ligne de cote (A + n × 20, n vers le bas pour un tracé vers la gauche)
     check('Cote de droite à gauche : valeur 300 pt à 1:50 = 5,29 m, lisible (horizontale à l\'écran)', !!c1 && Math.abs(norm(c1.ang)) < 0.01, t);
-    check('Cote de droite à gauche : valeur AU-DESSUS de la ligne de cote (à l\'écran), à moins de 2 corps', !!c1 && c1.cy < line1[1] - 3 && c1.cy > line1[1] - 2 * 10 * SC * 1.2 && Math.abs(c1.cx - line1[0]) < 3, { c1, line1 });
+    check('Cote de droite à gauche : valeur du côté opposé aux points (SOUS la ligne de cote à l\'écran), à moins de 2 corps', !!c1 && c1.cy > line1[1] + 3 && c1.cy < line1[1] + 2 * 10 * SC * 1.2 && Math.abs(c1.cx - line1[0]) < 3, { c1, line1 });
 
-    // 2. Cote de haut en bas (verticale) : lue de bas en haut (90°), au-dessus de sa ligne = à GAUCHE de la ligne à l'écran
-    await click(450, 700); await click(450, 450);
+    // 2. Cote de haut en bas (verticale), ligne de cote à DROITE des points (3e clic à x = 470) : lue de bas en haut (90°), valeur du côté
+    //    opposé aux points = à droite de la ligne à l'écran
+    await click(450, 700); await click(450, 450); await click(470, 575);
     t = await texts();
     const c2 = t.find((x) => x.s === '4,41 m');
     const line2 = await P(470, 575); // A + n × 20, n vers la droite pour un tracé vers le bas
     check('Cote de haut en bas : valeur 250 pt = 4,41 m, lisible (verticale, lue de bas en haut)', !!c2 && Math.abs(norm(c2.ang) - 90) < 0.01, t);
-    check('Cote de haut en bas : valeur du côté « haut » du texte (à gauche de la ligne de cote à l\'écran)', !!c2 && c2.cx < line2[0] - 3 && c2.cx > line2[0] - 2 * 10 * SC * 1.2 && Math.abs(c2.cy - line2[1]) < 3, { c2, line2 });
+    check('Cote de haut en bas : valeur du côté opposé aux points (à droite de la ligne de cote à l\'écran)', !!c2 && c2.cx > line2[0] + 3 && c2.cx < line2[0] + 2 * 10 * SC * 1.2 && Math.abs(c2.cy - line2[1]) < 3, { c2, line2 });
     await key('Escape', 'Escape', 27); await sleep(150);
 
     // 3. Page pivotée de 180° dans l'application (rotation de PAGE, écrite dans le PDF) : les cotes restent lisibles

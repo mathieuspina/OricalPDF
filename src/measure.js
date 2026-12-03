@@ -9,11 +9,12 @@
 //   'm-dim'    points [A,B], offset (pt)        cote : traits d'attache, flèches, valeur au-dessus du trait
 //   'm-circle' points [P1,P2,P3]                rayon / diamètre du cercle passant par les 3 points
 // Champs communs : color, width, size (texte), label (libellé libre), lockedText (valeur figée) | null.
-// Contexte d'affichage ctx = { scales: { [pageIndex]: { mmPerPt, source, ratio } }, unit: 'mm'|'cm'|'m', precision: 0..3 }.
+// Contexte d'affichage ctx = { scales: { [pageIndex]: { mmPerPt, source, ratio } }, unit: 'mm'|'cm'|'m', precision: 0..3, blocs?: [{ id, scale }] }.
+// Échelle d'un objet (contrat § 4) : o.scale, puis l'échelle du bloc o.blocId, puis celle de la page, sinon papier (« * »).
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.Measure = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./dimension.js'));
+  else root.Measure = factory(root.Dimension);
+})(typeof self !== 'undefined' ? self : this, function (Dimension) {
   'use strict';
 
   const MM_PER_PT = 25.4 / 72; // 1 pt = 1/72 pouce = 0,3528 mm
@@ -30,7 +31,7 @@
   const scaleFromRatio = (n) => ({ mmPerPt: n * MM_PER_PT, source: 'ratio', ratio: n });
   function scaleFromTwoPoints(distPt, realLength, unit) {
     if (!(distPt > 0) || !(realLength > 0)) return null;
-    return { mmPerPt: toMm(realLength, unit) / distPt, source: 'points', ratio: null };
+    return { mmPerPt: toMm(realLength, unit) / distPt, source: 'calibration', ratio: null }; // « calibration » (contrat ifcplans) ; anciens états : 'points', même sens
   }
   const ratioOf = (s) => s.mmPerPt / MM_PER_PT;
 
@@ -82,7 +83,14 @@
 
   // ------------------------------------------------------------------ valeurs et libellés
   const dflt = (ctx) => ({ scales: (ctx && ctx.scales) || {}, unit: (ctx && ctx.unit) || 'm', precision: ctx && ctx.precision !== undefined ? ctx.precision : 2 });
-  const scaleFor = (o, ctx) => dflt(ctx).scales[o.page] || null;
+  const validScale = (s) => (s && typeof s === 'object' && Number.isFinite(s.mmPerPt) && s.mmPerPt > 0 ? s : null);
+  function scaleFor(o, ctx) {
+    if (validScale(o.scale)) return o.scale;
+    if (o.blocId && ctx && Array.isArray(ctx.blocs)) { const b = ctx.blocs.find((x) => x.id === o.blocId); if (b && validScale(b.scale)) return b.scale; }
+    return dflt(ctx).scales[o.page] || null;
+  }
+  // Texte forcé : textOverride (cote v2), sinon lockedText (v1) ; chaîne vide = valeur calculée.
+  const forcedText = (o) => (typeof o.textOverride === 'string' && o.textOverride !== '' ? o.textOverride : o.lockedText || null);
 
   // Valeurs de l'objet en unités réelles (mm / mm² / degrés), avec l'échelle de sa page.
   function valuesOf(o, ctx) {
@@ -90,7 +98,8 @@
     const k = s ? s.mmPerPt : MM_PER_PT;
     const pts = o.points || [];
     const v = { calibrated: !!s, k };
-    if (o.type === 'm-dist' || o.type === 'm-dim') { v.length = dist(pts[0], pts[1]) * k; v.dx = Math.abs(pts[1][0] - pts[0][0]) * k; v.dy = Math.abs(pts[1][1] - pts[0][1]) * k; }
+    if (o.type === 'm-dim') { v.length = Dimension.geometry(o).len * k; v.dx = Math.abs(pts[1][0] - pts[0][0]) * k; v.dy = Math.abs(pts[1][1] - pts[0][1]) * k; }
+    else if (o.type === 'm-dist') { v.length = dist(pts[0], pts[1]) * k; v.dx = Math.abs(pts[1][0] - pts[0][0]) * k; v.dy = Math.abs(pts[1][1] - pts[0][1]) * k; }
     else if (o.type === 'm-poly') { v.length = polyLen(pts) * k; v.segments = pts.slice(1).map((p, i) => dist(pts[i], p) * k); }
     else if (o.type === 'm-area') {
       v.area = netArea(o) * k * k;
@@ -105,13 +114,14 @@
     const c = dflt(ctx);
     const v = valuesOf(o, ctx);
     let t;
-    if (o.lockedText) t = o.lockedText; // valeur verrouillée : ne suit plus l'échelle
+    const locked = forcedText(o);
+    if (locked) t = locked; // valeur verrouillée / texte forcé : ne suit plus l'échelle
     else if (o.type === 'm-dist' || o.type === 'm-poly' || o.type === 'm-dim') t = fmtLen(v.length, c.unit, c.precision);
     else if (o.type === 'm-area') t = `S = ${fmtArea(v.area, c.unit, c.precision)} · P = ${fmtLen(v.perimeter, c.unit, c.precision)}`;
     else if (o.type === 'm-angle') t = `${fmtNum(v.angle, Math.min(c.precision, 2))}°`;
     else if (o.type === 'm-circle') t = `Ø ${fmtLen(v.diameter, c.unit, c.precision)} · R ${fmtLen(v.radius, c.unit, c.precision)}`;
     else t = '';
-    if (!v.calibrated && o.type !== 'm-angle' && !o.lockedText) t += ' *'; // * = échelle non définie (papier, 1:1)
+    if (!v.calibrated && o.type !== 'm-angle' && !locked) t += ' *'; // * = échelle non définie (papier, 1:1)
     return o.label ? `${o.label} : ${t}` : t;
   }
 
@@ -124,8 +134,9 @@
     else if (o.type === 'm-angle') { value = v.angle; unit = '°'; kind = 'angle'; }
     else if (o.type === 'm-circle') { value = v.diameter && fromMm(v.diameter, c.unit); }
     else value = fromMm(v.length, c.unit);
-    if (o.lockedText) { const m = /([\d.,]+)/.exec(o.lockedText.replace(/\s/g, '')); if (m) value = parseFloat(m[1].replace(',', '.')); }
-    return { id: o.id, page: o.page + 1, type: LABELS[o.type], typeId: o.type, name: o.label || '', value, unit, kind, calibrated: v.calibrated, locked: !!o.lockedText };
+    const locked = forcedText(o);
+    if (locked) { const m = /([\d.,]+)/.exec(locked.replace(/\s/g, '')); if (m) value = parseFloat(m[1].replace(',', '.')); }
+    return { id: o.id, page: o.page + 1, type: LABELS[o.type], typeId: o.type, name: o.label || '', value, unit, kind, calibrated: v.calibrated, locked: !!locked };
   }
 
   function totalsByType(rows) {
@@ -177,6 +188,21 @@
     if (!opts || opts.bg !== false) out.push({ kind: 'path', segs: poly([R(-hw, -hh), R(hw, -hh), R(hw, hh), R(-hw, hh)], true), fill: { color: [1, 1, 1], opacity: 0.85 }, stroke: null, blend: null });
     const p = R(-w / 2, -size * 0.36);
     out.push({ kind: 'text', text, x: p[0], y: p[1], size, fontName: FONT, color, rot: (a * 180) / Math.PI, opacity: 1 });
+  }
+
+  // Cote : géométrie (src/dimension.js) + position du texte (centre, angle de la ligne en radians, repère PDF). Position par défaut :
+  // milieu de la ligne de cote, décalé de 0,85 × corps du côté opposé à p1-p2 (contrat § 5) ; cote v1 (sans orientation) ou v1 migrée
+  // (textAnchor 'above') : au-dessus de la ligne dans le sens de lecture (rendu 1.0.2). textOffset s'ajoute dans les deux cas.
+  function dimLayout(o, rot, size) {
+    const g = Dimension.geometry(o);
+    const sz = size || o.size || 10;
+    const mid = [(g.A2[0] + g.B2[0]) / 2, (g.A2[1] + g.B2[1]) / 2];
+    const angle = Math.atan2(g.d[1], g.d[0]);
+    let c;
+    if (!o.orientation || o.textAnchor === 'above') { const ra = readableAngle(angle, rot); c = [mid[0] - Math.sin(ra) * 0.85 * sz, mid[1] + Math.cos(ra) * 0.85 * sz]; }
+    else { const s = g.off < 0 ? -1 : 1; c = [mid[0] + g.n[0] * s * 0.85 * sz, mid[1] + g.n[1] * s * 0.85 * sz]; }
+    const t = Array.isArray(o.textOffset) ? o.textOffset : [0, 0];
+    return { g, mid, angle, base: c.slice(), center: [c[0] + (+t[0] || 0), c[1] + (+t[1] || 0)] };
   }
 
   // rot : rotation de la page AFFICHÉE en degrés (/Rotate + onglet Pages, sens horaire) : textes lisibles et étiquettes « horizontales » droites
@@ -254,19 +280,26 @@
       label([B[0] + rl * Math.cos(tm), B[1] + rl * Math.sin(tm)], H, text, size);
     } else if (o.type === 'm-dim') {
       if (pts.length < 2) return out;
-      const [A, B] = pts;
-      const a = ang(A, B), dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
-      const d = o.offset === undefined ? 20 : o.offset;
-      const A2 = [A[0] + nx * d, A[1] + ny * d], B2 = [B[0] + nx * d, B[1] + ny * d];
-      const sgn = d >= 0 ? 1 : -1, gap = 2, beyond = 4;
-      out.push(line(poly([[A[0] + nx * gap * sgn, A[1] + ny * gap * sgn], [A2[0] + nx * beyond * sgn, A2[1] + ny * beyond * sgn]])));
-      out.push(line(poly([[B[0] + nx * gap * sgn, B[1] + ny * gap * sgn], [B2[0] + nx * beyond * sgn, B2[1] + ny * beyond * sgn]])));
+      const L0 = dimLayout(o, R0, size);
+      const { g } = L0, { A2, B2, d: dd, n } = g;
+      const sgn = g.off >= 0 ? 1 : -1;
+      const fb = [n[0] * sgn, n[1] * sgn]; // décalage nul : attaches vers la normale
+      const gap = Number.isFinite(o.extGap) ? o.extGap : 2, over = Number.isFinite(o.extOver) ? o.extOver : 4;
+      for (const [P, Q] of [[g.p1, A2], [g.p2, B2]]) out.push(line(poly(Dimension.extLine(P, Q, gap, over, fb))));
       out.push(line(poly([A2, B2])));
-      const L = Math.min(7, dist(A, B) / 3);
-      out.push({ kind: 'path', segs: arrowTri(A2, [-dx, -dy], L), fill: { color, opacity: 1 }, stroke: null, blend: null });
-      out.push({ kind: 'path', segs: arrowTri(B2, [dx, dy], L), fill: { color, opacity: 1 }, stroke: null, blend: null });
-      // valeur TOUJOURS au-dessus de la ligne de cote (côté haut du texte lisible), quel que soit le sens du tracé et le côté du décalage
-      label(mid(A2, B2), a, text, size, { bg: false, lift: size * 0.85 });
+      const L = Math.min(7, dist(A2, B2) / 3);
+      const tick = o.tick === 'tick' || o.tick === 'dot' ? o.tick : 'arrow';
+      for (const [T, s] of [[A2, -1], [B2, 1]]) {
+        if (tick === 'arrow') out.push({ kind: 'path', segs: arrowTri(T, [dd[0] * s, dd[1] * s], L), fill: { color, opacity: 1 }, stroke: null, blend: null });
+        else if (tick === 'tick') { // trait oblique à 45° (cote d'architecte)
+          const u = [(dd[0] + n[0]) * Math.SQRT1_2, (dd[1] + n[1]) * Math.SQRT1_2], h = Math.max(2.5, L * 0.5);
+          out.push({ kind: 'path', segs: poly([[T[0] - u[0] * h, T[1] - u[1] * h], [T[0] + u[0] * h, T[1] + u[1] * h]]), fill: null, stroke: { color, width: width * 1.6, opacity: 1, dash: null }, blend: null });
+        } else { // point plein
+          const r = Math.max(1, L * 0.22), K = 0.5522847498 * r, X = T[0], Y = T[1];
+          out.push({ kind: 'path', segs: [['M', X + r, Y], ['C', X + r, Y + K, X + K, Y + r, X, Y + r], ['C', X - K, Y + r, X - r, Y + K, X - r, Y], ['C', X - r, Y - K, X - K, Y - r, X, Y - r], ['C', X + K, Y - r, X + r, Y - K, X + r, Y], ['Z']], fill: { color, opacity: 1 }, stroke: null, blend: null });
+        }
+      }
+      label(L0.center, L0.angle, text, size, { bg: false });
     } else if (o.type === 'm-circle') {
       if (pts.length < 3) { for (const p of pts) out.push(line(poly([[p[0] - 3, p[1]], [p[0] + 3, p[1]]]))); return out; }
       const cc = circumcircle(pts[0], pts[1], pts[2]);
@@ -285,7 +318,7 @@
     const base = { color: [0, 0.45, 0.8], width: 1.2, size: 10, label: '', lockedText: null };
     if (type === 'm-dist') return Object.assign(base, { showDelta: false });
     if (type === 'm-poly') return Object.assign(base, { showSegments: false });
-    if (type === 'm-dim') return Object.assign(base, { offset: 20 });
+    if (type === 'm-dim') return Object.assign(base, { offset: Dimension.NEW_OFFSET, orientation: 'aligned', textOffset: [0, 0], tick: 'arrow', extGap: 2, extOver: 4 });
     if (type === 'm-area') return Object.assign(base, { holes: [] });
     return base;
   };
@@ -293,6 +326,6 @@
   return {
     MM_PER_PT, TYPES, LABELS, PRESETS, isMeasure, toMm, fromMm, scaleFromRatio, scaleFromTwoPoints, ratioOf, scaleLabel, fmtNum, fmtLen, fmtArea,
     dist, polyLen, perimeter, area, signedArea, centroid, angleDeg, circumcircle, netArea, valuesOf, describe, rowOf, totalsByType,
-    CSV_BOM, toCsv, primitives, defaultsFor, readableAngle,
+    CSV_BOM, toCsv, primitives, defaultsFor, readableAngle, scaleFor, forcedText, dimLayout,
   };
 });

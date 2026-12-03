@@ -684,7 +684,7 @@ export function exportBytes(doc, st, opts) {
   const s = st || DocModel.pageState(doc);
   const o = opts || {};
   return PdfEdit.applyEdits(window.PDFLib, doc.bytes.slice(), o.edits || s.edits, {
-    images: doc.assets.images, measure: Object.assign({}, doc.measure, { scales: s.scales }, o.measure || {}), pages: { list: s.pages, sources: doc.sources }, numbering: o.numbering === false ? [] : numberingFor(doc, s.pages), ocr: o.ocr === false ? [] : s.pages.map((p) => (doc.ocr && doc.ocr[p.u]) || null),
+    images: doc.assets.images, measure: Object.assign({}, doc.measure, { scales: s.scales, blocs: doc.blocs || [] }, o.measure || {}), pages: { list: s.pages, sources: doc.sources }, numbering: o.numbering === false ? [] : numberingFor(doc, s.pages), ocr: o.ocr === false ? [] : s.pages.map((p) => (doc.ocr && doc.ocr[p.u]) || null),
     form: o.form === undefined ? (doc.form || doc.runtime.flatten ? { values: doc.form ? doc.form.values : {}, flatten: !!doc.runtime.flatten } : null) : o.form, warn: o.warn || null,
     info: o.info === undefined ? doc.info : o.info, encrypt: o.encrypt || null, useObjectStreams: o.useObjectStreams,
     clean: o.clean === undefined ? doc.clean : o.clean, scrub: window.Redact.hasRedacted(s.pages), onScrub: o.onScrub || null,

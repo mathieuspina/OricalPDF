@@ -430,6 +430,11 @@
       return out;
     }
 
+    if (k === 'points' && o.type === 'm-dim' && (o.points || []).length >= 2) { // attaches, ligne de cote, texte
+      const L = Measure.dimLayout(o, 0), g = L.g;
+      if ([[g.p1, g.A2], [g.p2, g.B2], [g.A2, g.B2]].some(([a, c]) => distSeg(x, y, a, c) <= tol + w2)) return true;
+      return Math.hypot(x - L.center[0], y - L.center[1]) <= (o.size || 10) * 1.2 + tol;
+    }
     if (k === 'points') {
       const pts = o.points || [];
       if (pts.length < 2) return out;
@@ -479,8 +484,14 @@
     const k = kindOf(o);
     const b = emptyB();
     if (k === 'frame') rectCorners(o).forEach((p) => grow(b, p[0], p[1]));
-    else if (k === 'points') (o.points || []).forEach((p) => grow(b, p[0], p[1]));
-    else if (k === 'markup') (o.rects || []).forEach((r) => { grow(b, r[0], r[1]); grow(b, r[0] + r[2], r[1] + r[3]); });
+    else if (k === 'points') {
+      (o.points || []).forEach((p) => grow(b, p[0], p[1]));
+      if (o.type === 'm-dim' && (o.points || []).length >= 2) { // ligne de cote et texte (largeur estimée : 3 corps de part et d'autre)
+        const L = Measure.dimLayout(o, 0), sz = o.size || 10;
+        [L.g.A2, L.g.B2].forEach((p) => grow(b, p[0], p[1]));
+        grow(b, L.center[0] - sz * 3, L.center[1] - sz); grow(b, L.center[0] + sz * 3, L.center[1] + sz);
+      }
+    } else if (k === 'markup') (o.rects || []).forEach((r) => { grow(b, r[0], r[1]); grow(b, r[0] + r[2], r[1] + r[3]); });
     else if (k === 'text') textCorners(o, measure).forEach((p) => grow(b, p[0], p[1]));
     else if (k === 'replace') { if (o.cover) coverPoly(o).forEach((p) => grow(b, p[0], p[1])); }
     if (EXT[o.type] && EXT[o.type].bounds) EXT[o.type].bounds(o, b, measure, grow);
@@ -524,6 +535,11 @@
         dist = dx > 0 || dy > 0 ? Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) : Math.max(dx, dy);
       }
       return filled ? dist <= tol : Math.abs(dist) <= tol + w2;
+    }
+    if (k === 'points' && o.type === 'm-dim' && (o.points || []).length >= 2) { // attaches, ligne de cote, texte
+      const L = Measure.dimLayout(o, 0), g = L.g;
+      if ([[g.p1, g.A2], [g.p2, g.B2], [g.A2, g.B2]].some(([a, c]) => distSeg(x, y, a, c) <= tol + w2)) return true;
+      return Math.hypot(x - L.center[0], y - L.center[1]) <= (o.size || 10) * 1.2 + tol;
     }
     if (k === 'points') {
       const pts = o.points || [];

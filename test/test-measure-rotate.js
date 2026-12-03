@@ -22,7 +22,10 @@ const ROTS = [0, 90, 180, 270];
 const DIRS = [0, 45, 90, 135, 180, -135, -90, -45, 89.99, 90.01, -89.99, -90.01, 0.01, -0.01, 179.99, -179.99];
 const ctx = { scales: {}, unit: 'm', precision: 2 };
 const fakeMeasure = (f, t, s) => t.length * s * 0.5;
-const obj = (type, A, B, extra) => Object.assign(Shapes.defaultsFor(type), { id: 1, page: 0, type, points: [A, B] }, extra || {});
+// Cote : objet v1 (sans orientation ni textOffset : rendu 1.0.2, valeur au-dessus de la ligne pour le lecteur). Les cotes v2 (orientation,
+// texte du côté opposé au segment, contrat ifcplans) sont vérifiées par test-dimension.
+const v1 = (o) => { if (o.type === 'm-dim') { delete o.orientation; delete o.textOffset; delete o.tick; delete o.extGap; delete o.extOver; } return o; };
+const obj = (type, A, B, extra) => v1(Object.assign(Shapes.defaultsFor(type), { id: 1, page: 0, type, points: [A, B] }, extra || {}));
 // direction « écran » (degrés, repère de la page affichée, y vers le haut) → point B dans le repère PDF (affichage = PDF − rot)
 const along = (A, dispDeg, rot, L) => [A[0] + L * Math.cos((dispDeg + rot) * D2R), A[1] + L * Math.sin((dispDeg + rot) * D2R)];
 const textsOf = (prims) => prims.filter((p) => p.kind === 'text');
@@ -114,7 +117,7 @@ async function load(bytes) {
   const C = [W / 2, Hh / 2];
   const edits = [];
   ROTS.forEach((rot, k) => {
-    const add = (type, A, B, extra) => edits.push(Object.assign(Shapes.defaultsFor(type), { id: edits.length + 1, page: k, type, points: [A, B] }, extra || {}));
+    const add = (type, A, B, extra) => edits.push(v1(Object.assign(Shapes.defaultsFor(type), { id: edits.length + 1, page: k, type, points: [A, B] }, extra || {})));
     add('m-dist', C, along(C, 0, rot, 200));                                                                                   // gauche → droite à l'écran
     add('m-dist', along(along(C, -90, rot, 80), 0, rot, 200), along(C, -90, rot, 80));                                         // droite → gauche
     add('m-dim', along(C, 90, rot, 90), along(along(C, 90, rot, 90), 150, rot, 180), { offset: 25 });                         // en biais, vers le haut à gauche

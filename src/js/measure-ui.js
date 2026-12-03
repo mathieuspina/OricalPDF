@@ -8,14 +8,14 @@ import * as Settings from './settings.js';
 import * as Sidebar from './sidebar.js';
 import * as Osnap from './osnap-ui.js';
 
-const { DocModel, Measure } = window;
+const { DocModel, Measure, Dimension } = window;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const rt = (doc) => doc.runtime;
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 // Nombre de points : n fixe, ou min (nombre variable : double-clic / Entrée pour terminer).
 const SPEC = {
-  'm-dist': { n: 2, label: 'Distance' }, 'm-dim': { n: 2, label: 'Cote' }, 'm-angle': { n: 3, label: 'Angle' }, 'm-circle': { n: 3, label: 'Cercle' },
+  'm-dist': { n: 2, label: 'Distance' }, 'm-dim': { n: 3, label: 'Cote' }, 'm-angle': { n: 3, label: 'Angle' }, 'm-circle': { n: 3, label: 'Cercle' },
   'm-poly': { n: 0, min: 2, label: 'Polyligne (mesure)' }, 'm-area': { n: 0, min: 3, label: 'Surface' },
   'm-hole': { n: 0, min: 3, label: 'Trou dans une surface' }, 'm-calib': { n: 2, label: 'Calibrer' },
 };
@@ -43,9 +43,21 @@ function pointFor(doc, rec, ev) {
 }
 
 // ----------------------------------------------------------------------------- aperçu pendant le tracé
+// Cote (3 clics, comme Tekla) : clic 1 = p1, clic 2 = p2, clic 3 = position de la ligne de cote (décalage). Orientation automatique
+// (seuil 15°) sauf si H / V / A l'impose (s.forced).
+function dimObject(s, pts) {
+  const base = Object.assign(clone(A.defaultsOf('m-dim')), { page: s.rec.index });
+  const [p1, p2] = pts;
+  const ori = s.forced || Dimension.orientationOf(p1, p2);
+  const o = Dimension.create(base, p1, p2, ori);
+  if (pts.length >= 3) o.offset = Dimension.offsetFor(o, pts[2]);
+  return o;
+}
+
 function previewObject(s, pts) {
   const type = s.type;
   const base = (t) => Object.assign(clone(A.defaultsOf(t)), { type: t, page: s.rec.index });
+  if (type === 'm-dim' && pts.length >= 2) return dimObject(s, pts);
   const line = (p) => Object.assign(base('line'), { points: p });
   const n = pts.length;
   if (n < 2) return null;
@@ -83,7 +95,7 @@ function finish(doc) {
   if (s.points.length < (spec.n || spec.min)) return true;
   if (s.type === 'm-calib') { openScale(doc, dist(s.points[0], s.points[1]), s.rec.index); return true; }
   if (s.type === 'm-hole') { addHole(doc, s.rec.index, s.points); return true; }
-  const o = Object.assign(clone(A.defaultsOf(s.type)), { type: s.type, page: s.rec.index, points: s.points });
+  const o = s.type === 'm-dim' ? dimObject(s, s.points) : Object.assign(clone(A.defaultsOf(s.type)), { type: s.type, page: s.rec.index, points: s.points });
   A.afterCreate(doc, DocModel.addEdit(doc, o));
   A.changed(doc);
   return true;
@@ -92,6 +104,7 @@ function finish(doc) {
 const tool = {
   down(doc, rec, ev) {
     let s = state(doc);
+    if (s && s.rec !== rec && !s.points.length) s.rec = rec; // orientation choisie (H / V / A) avant le 1er clic, sur une autre page
     if (s && s.rec !== rec) return;
     const spec = SPEC[doc.tool];
     const { pt, snap } = pointFor(doc, rec, ev);
@@ -111,6 +124,7 @@ const tool = {
   },
   move(doc, rec, ev) {
     const s = state(doc);
+    if (s && s.rec !== rec && !s.points.length) s.rec = rec;
     if (s && s.rec !== rec) return;
     const { pt, snap } = pointFor(doc, rec, ev);
     if (s) s.cursor = pt;
@@ -125,6 +139,21 @@ const tool = {
     return true;
   },
   finish(doc) { return finish(doc); },
+  // Cote : H / V / A imposent l'orientation (repère de l'écran : sur une page affichée à 90 / 270°, H = verticale du PDF).
+  key(doc, e) {
+    if (doc.tool !== 'm-dim') return false;
+    const kind = { h: 'horizontal', v: 'vertical', a: 'aligned' }[e.key.toLowerCase()];
+    if (!kind) return false;
+    let s = state(doc);
+    const rec = s ? s.rec : V.getPages(doc)[doc.page];
+    if (!rec) return false;
+    if (!s) s = rt(doc).mx = { rec, type: 'm-dim', points: [], cursor: null };
+    const rot = (((rec.page && rec.page.rotate) || 0) + ((rec.desc && rec.desc.rot) || 0)) % 360;
+    s.forced = Dimension.screenOrientation(kind, rot);
+    toast(`Cote : orientation ${{ horizontal: 'horizontale', vertical: 'verticale', aligned: 'alignée' }[kind]} (H / V / A ; Échap annule).`, 1800);
+    preview(doc, rec);
+    return true;
+  },
 };
 
 // ----------------------------------------------------------------------------- échelle et calibrage
@@ -273,14 +302,17 @@ function refresh() {
 function lockSelection(doc) {
   const sel = doc.selection.map((id) => DocModel.getEdit(doc, id)).filter((e) => Measure.isMeasure(e));
   if (!sel.length) { toast('Sélectionnez une mesure.', 2500); return; }
-  const unlock = sel.every((e) => e.lockedText);
-  DocModel.updateEdits(doc, sel.map((e) => e.id), (e) => ({ lockedText: unlock ? null : Measure.describe(Object.assign({}, e, { label: '', lockedText: null }), doc.measure) }));
+  const unlock = sel.every((e) => Measure.forcedText(e));
+  DocModel.updateEdits(doc, sel.map((e) => e.id), (e) => {
+    const v = unlock ? null : Measure.describe(Object.assign({}, e, { label: '', lockedText: null, textOverride: null }), A.measureCtx(doc));
+    return e.type === 'm-dim' ? { lockedText: v, textOverride: v } : { lockedText: v }; // cote : textOverride = lockedText (contrat § 5)
+  });
   A.changed(doc);
   toast(unlock ? 'Valeur déverrouillée : elle suit à nouveau l\'échelle.' : 'Valeur verrouillée : elle ne suit plus l\'échelle.', 2500);
 }
 
 async function exportCsv(doc) {
-  const rows = measuresOf(doc).sort((a, b) => a.page - b.page || a.id - b.id).map((e) => Measure.rowOf(e, doc.measure));
+  const rows = measuresOf(doc).sort((a, b) => a.page - b.page || a.id - b.id).map((e) => Measure.rowOf(e, A.measureCtx(doc)));
   if (!rows.length) { toast('Aucune mesure à exporter.', 3000); return; }
   const name = doc.name.replace(/\.pdf$/i, '') + '-mesures.csv';
   const r = await api.saveText(Measure.CSV_BOM + Measure.toCsv(rows, doc.measure.precision), name, 'Fichier CSV', 'csv');
@@ -306,7 +338,7 @@ function renderPanel(doc) {
   const el = $('sb-measures');
   if (el.hidden || !doc) return;
   const p = doc.measure.precision;
-  let rows = measuresOf(doc).map((e) => Measure.rowOf(e, doc.measure));
+  let rows = measuresOf(doc).map((e) => Measure.rowOf(e, A.measureCtx(doc)));
   const all = rows;
   if (panel.type !== 'all') rows = rows.filter((r) => r.typeId === panel.type);
   if (panel.onlyPage) rows = rows.filter((r) => r.page === doc.page + 1);

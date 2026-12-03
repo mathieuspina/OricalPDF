@@ -68,3 +68,33 @@ Branche `orical-cotes-accroches-blocs` (depuis `main`, 116a012 = 1.5.0). Rien n'
   indexés en ~30 ms, requête 0,02 ms), `test-osnap-ui` (26 : repères réels à la souris, pose accrochée, objet Orical, menu, F3, Alt,
   tolérance, F8, poignée). Verts aussi : test-snap, test-measure-ui, test-callout-ui, test-callout-fix-ui, test-click-ui,
   test-measure-rotate-ui, test-layout-ui, test-props-layout-ui, test-zoom-ui.
+
+## Phase 3 : cote associative (3 clics)
+
+- `src/dimension.js` (pur) : orientation automatique (seuil 15° avec les axes de la page), géométrie horizontale / verticale / alignée,
+  décalage signé (positif = à gauche de p1 → p2 ; ligne horizontale / verticale placée au milieu de p1 / p2 + décalage), `offsetFor`
+  (3e clic, poignée), attaches (extGap / extOver), création (décalage par défaut 12 pt). H / V au clavier = axes de l'ÉCRAN (page affichée
+  à 90 / 270° : H = verticale du PDF).
+- Valeur : longueur PROJETÉE pour une cote horizontale / verticale (|dx| ou |dy|), réelle pour une cote alignée (le contrat écrit
+  « distance_pt(p1, p2) » : sur une cote horizontale de points non alignés, la valeur projetée est la seule cohérente avec le dessin ;
+  **question ouverte**). Unité et précision : celles du document (Mesure > Unité / Décimales) ; le suffixe d'unité est gardé (« 1411 mm »)
+  (**question ouverte** : le contrat parle d'un nombre arrondi). Échelle : cote → bloc (`blocId`) → page → papier « * ».
+- Texte : position par défaut du contrat (milieu de la ligne, 0,85 × corps du côté OPPOSÉ au segment) + `textOffset`. **Écart** : une cote
+  v1 (sans `orientation`) garde le rendu 1.0.2 (alignée, valeur au-dessus de la ligne pour le lecteur, correctif B3) ; à la migration, elle
+  reçoit `textAnchor: "above"` (champ Orical en plus du contrat) : dessin identique au pixel avant / après (vérifié, page pivotée comprise).
+  Les nouvelles cotes suivent le contrat ; test-measure-rotate-ui (cotes posées à la souris) mis à jour en conséquence, test-measure-rotate
+  (logique) vérifie toujours les cotes v1.
+- **Écart** : migration v1 → orientation « horizontal » / « vertical » seulement si la cote l'est EXACTEMENT, sinon « aligned » (le seuil de
+  15° du contrat aurait changé la valeur affichée des cotes v1 obliques à la réouverture).
+- Interface : outil Cote = 3 clics (aperçu en direct après le 2e), H / V / A (toast), Échap annule ; poignées p1, p2 (accroches), décalage
+  (au quart de la ligne : le milieu est sous le texte ; accroches), texte (textOffset) ; double-clic = boîte « Texte de la cote » (champ vide
+  = valeur calculée ; textOverride = lockedText) ; propriétés Orientation et Extrémités (flèches / traits obliques / points) ; « Verrouiller
+  la valeur » écrit aussi textOverride. Calibrage : source `calibration` (anciens états : `points`, même sens).
+- État v2 (`src/editable-state.js`) : écrit `v: 2`, pages des objets / blocs / clés d'échelle à partir de 1, cote = p1 / p2 + points,
+  textOverride = lockedText, style + champs plats, échelles `{ mmPerPt, source, ratio, unit: "mm" }`, `blocs`, `retouches` ; relu : v1 et v2,
+  ramené en mémoire à la forme de travail (pages à partir de 0, champs plats ; p1 / p2 et style.* priment ; textOverride présent, même
+  null, prime sur lockedText). Un Orical antérieur qui lit un état v2 se replie en « aplati » (raison « version ») : attendu.
+- Tests : `test-dimension` (40 : orientation, géométrie, texte, échelle cote / bloc / page / papier, extrémités, emprise, état v2 et
+  migration v1 au pixel, PDF relu par pdf.js), `test-dimension-ui` (19 : 3 clics, H / V / A, Échap, 4 poignées, double-clic, Ctrl+Z) ;
+  test-editable (52, version 2), test-measure, test-measure-render, test-measure-rotate, test-measure-ui, test-measure-rotate-ui,
+  test-shapes, test-ribbon verts.
