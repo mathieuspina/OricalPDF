@@ -389,6 +389,11 @@ body[data-anim=none] *, body[data-anim=none] *::before, body[data-anim=none] *::
 #opt-annotangle { width: 5em; }
 @media (max-width: 900px) { #settings .dialog { width: min(440px, 92vw); } .settings-grid { grid-template-columns: minmax(0, 1fr); } }
 #settings fieldset p.muted { margin: 2px 0 4px; }
+.opt-palette { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 4px 0 2px; }
+.opt-palette input[type=color] { width: 28px; height: 22px; padding: 0 2px; flex: none; }
+.prop-ctl .swatch.perso { border-style: dashed; }
+.prop-style { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+.prop-style button { flex: 1 1 auto; min-width: 0; }
 .update-now { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .update-now #update-result { min-width: 0; overflow-wrap: anywhere; }
 /* Mise à jour disponible : bandeau discret en bas à droite, hors de la barre de titre (zone de glissement) */
@@ -533,6 +538,9 @@ body.pan-ready #docs, body.pan-ready #docs * { cursor: grab !important; }
 #pgmenu .recent-item:disabled { opacity: .4; cursor: default; }
 /* Favoris (1.1.0) : menu du clic droit et groupe « Favoris » de l'onglet Accueil (2 rangs de petits boutons, colonnes ajoutées à droite) */
 #favmenu { min-width: 220px; -webkit-app-region: no-drag; }
+#palmenu { min-width: 220px; -webkit-app-region: no-drag; }
+#palmenu .recent-item { padding: 7px 12px; }
+#palmenu .recent-item:disabled { opacity: .45; cursor: default; }
 #favmenu .recent-item { padding: 7px 12px; }
 #favmenu .recent-item:disabled { opacity: .45; cursor: default; }
 .rgroup-body.fav-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); align-content: center; gap: 4px; }

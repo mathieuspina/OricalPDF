@@ -21,7 +21,8 @@ ${traps('Un fichier enregistré en Aplati ne se réédite plus : ses objets sont
   { id: 'texte', title: 'Texte : ajouter et modifier', html: `
 <p><strong>Ajouter du texte</strong> (onglet Annoter, outil Texte) ou <strong>modifier un texte existant</strong> (outil « Modifier texte »).</p>
 ${steps('Choisir l\'outil Texte, cliquer à l\'endroit voulu, taper ; ' + K('Entrée') + ' pour valider, ' + K('Maj+Entrée') + ' pour une nouvelle ligne.',
-    'Police, taille, couleur, gras, alignement, largeur fixe : panneau Propriétés (bouton du ruban ou de la barre d\'état).',
+    'Police, taille, couleur, gras, alignement, largeur fixe : panneau Propriétés (bouton du ruban ou de la barre d\'état). Sous chaque couleur : Noir, Blanc et vos 5 couleurs personnelles (Réglages > Palette des annotations ; clic droit sur une pastille pour la remplacer par la couleur actuelle).',
+    'Même apparence sur plusieurs textes, notes ou légendes : sélectionner le modèle, « Copier le style » (' + K('Ctrl+Maj+C') + '), sélectionner les autres, « Coller le style » (' + K('Ctrl+Maj+V') + ') ; le texte et la position ne changent pas, ' + K('Ctrl+Z') + ' annule en une fois.',
     'Modifier un texte du PDF : outil « Modifier texte », cliquer sur le mot : l\'ancien texte est recouvert d\'un fond et le nouveau écrit par-dessus.')}
 ${traps('« Modifier texte » n\'efface pas l\'ancien texte du fichier : il reste lisible par une extraction. Pour supprimer une information, utilisez le <a href="#aide-caviardage">caviardage</a>.',
     'Pas d\'édition de texte sur une page pivotée (un message s\'affiche) ; les polices d\'origine incorporées ne sont pas réutilisables (Helvetica, Times ou Courier à la place).')}` },
@@ -197,7 +198,7 @@ ${traps('Modifiable : toute personne qui ouvre le fichier avec Orical PDF peut d
 ${[['F1', 'Aide'], ['Ctrl+O', 'Ouvrir'], ['Ctrl+S', 'Enregistrer'], ['Ctrl+P', 'Imprimer'], ['Ctrl+W', 'Fermer l\'onglet'], ['Ctrl+Tab', 'Onglet suivant (Maj : précédent)'],
     ['Ctrl+F', 'Rechercher dans le document'], ['Ctrl+Z', 'Annuler'], ['Ctrl+Y', 'Rétablir (aussi Ctrl+Maj+Z)'], ['Ctrl++', 'Zoom avant'], ['Ctrl+-', 'Zoom arrière'],
     ['Ctrl+Maj++', 'Pivoter la page à droite'], ['Ctrl+Maj+-', 'Pivoter la page à gauche'], ['Ctrl+C', 'Copier (objets ou texte sélectionné)'], ['Ctrl+X', 'Couper les objets'],
-    ['Ctrl+V', 'Coller (objets ou image du presse-papiers)'], ['Ctrl+D', 'Dupliquer les objets'], ['Suppr', 'Supprimer les objets sélectionnés'], ['Flèches', 'Déplacer finement les objets sélectionnés'],
+    ['Ctrl+V', 'Coller (objets ou image du presse-papiers)'], ['Ctrl+D', 'Dupliquer les objets'], ['Ctrl+Maj+C', 'Copier le style d\'un texte, d\'une note ou d\'une légende'], ['Ctrl+Maj+V', 'Coller le style sur les textes sélectionnés'], ['Suppr', 'Supprimer les objets sélectionnés'], ['Flèches', 'Déplacer finement les objets sélectionnés'],
     ['Entrée', 'Valider un texte ; finir une polyligne ou une surface'], ['Échap', 'Annuler l\'action en cours, fermer une boîte'], ['Maj', 'Pendant un tracé : proportions libres / angle par pas de 15°'],
     ['Alt', 'Désactiver l\'aimantation (mesure, légende)'], ['F3', 'Accroches aux objets : activer / désactiver'], ['F8', 'Ortho : tracés horizontaux / verticaux'],
     ['Ctrl+molette', 'Zoom autour du pointeur'], ['Espace', 'Maintenue : déplacer la vue (aussi clic molette)'], ['Tab', 'Champ de formulaire suivant (Maj+Tab : précédent)'],

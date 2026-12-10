@@ -758,6 +758,7 @@
   <div id="pgmenu" class="menu" role="menu" hidden></div>
   <!-- Favoris du ruban : menu du clic droit sur une commande (favorites-ui.js) -->
   <div id="favmenu" class="menu" role="menu" aria-label="Favoris" hidden></div>
+  <div id="palmenu" class="menu" role="menu" aria-label="Couleur personnelle" hidden></div>
 
   <!-- Pages : barre de recadrage (cadre tiré à la souris sur la page) -->
   <div id="cropbar" role="toolbar" aria-label="Recadrage" hidden>
@@ -933,6 +934,11 @@
         <p class="muted small">Seule connexion réseau de l'application : une requête vers orical.app, sans aucune donnée personnelle, sans envoi de document.</p>
         <div class="update-now"><button id="update-now" type="button" class="secondary">Rechercher maintenant</button><span id="update-result" class="small" role="status" aria-live="polite"></span></div>
       </fieldset>
+      <fieldset id="opt-palette-box">
+        <legend>Palette des annotations</legend>
+        <p class="muted small">Proposées sous chaque choix de couleur du panneau Propriétés, après Noir et Blanc. Clic droit sur une pastille du panneau : la remplacer par la couleur actuelle.</p>
+        <div class="opt-palette" role="group" aria-label="Couleurs personnelles"><input type="color" id="opt-pal-0" data-slot="0" aria-label="Couleur personnelle 1"><input type="color" id="opt-pal-1" data-slot="1" aria-label="Couleur personnelle 2"><input type="color" id="opt-pal-2" data-slot="2" aria-label="Couleur personnelle 3"><input type="color" id="opt-pal-3" data-slot="3" aria-label="Couleur personnelle 4"><input type="color" id="opt-pal-4" data-slot="4" aria-label="Couleur personnelle 5"><button type="button" id="opt-palette-reset" class="link small">Rétablir les couleurs de départ</button></div>
+      </fieldset>
       </div>
       <div class="dialog-actions">
         <button id="btn-winint" class="secondary">Intégration à Windows</button>
@@ -1032,6 +1038,8 @@
   <script src="redact-raster.js"></script>
   <script src="redact-apply.js"></script>
   <script src="favorites.js"></script>
+  <script src="palette.js"></script>
+  <script src="text-style.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

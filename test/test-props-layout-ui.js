@@ -57,6 +57,26 @@ const TOOLS = [
       }
     }
     await c.ev(`(()=>{document.getElementById('props').style.width=''; return 1})()`);
+
+    console.log('1b. Rubrique « Style » (texte, note, légende sélectionnés : copier / coller le style) et pastilles de la palette');
+    await setTool('select'); await sleep(60);
+    const ids = JSON.parse(await c.ev(`import('./js/ui.js').then((m)=>{const d=m.store.active, S=window.Shapes;
+      const ids=window.DocModel.addEdits(d, [Object.assign(S.defaultsFor('add'), {type:'add', page:0, x:60, y:500, text:'Style'}),
+        Object.assign(S.defaultsFor('note'), {type:'note', page:0, x:60, y:420, text:'Note'}),
+        Object.assign(JSON.parse(JSON.stringify(window.Callout.DEFAULTS)), {type:'callout', page:0, x:200, y:420, text:'Légende', tip:[150, 380]})]);
+      d.selection=ids.slice(); m.bus.emit('doc-changed', d); return JSON.stringify(ids)})`));
+    for (const [w, wl] of [[null, 'défaut'], [MIN, 'minimale']]) {
+      await c.ev(`(()=>{document.getElementById('props').style.width=${w ? `'${w}px'` : `''`}; return 1})()`);
+      for (const [sel, label] of [[ids, '3 objets texte'], [[ids[0]], 'texte'], [[ids[1]], 'note'], [[ids[2]], 'légende']]) {
+        await c.ev(`import('./js/ui.js').then((m)=>{const d=m.store.active; d.selection=${JSON.stringify(sel)}; m.bus.emit('doc-changed', d); return 1})`); await sleep(60);
+        if (label === 'texte' && w === null) { await c.ev(`document.getElementById('prop-style-copy').click()`); await sleep(60); } // « Coller » actif ensuite
+        const st = JSON.parse(await c.ev(`JSON.stringify({copy: !!document.getElementById('prop-style-copy'), paste: !!document.getElementById('prop-style-paste'), sw: document.querySelectorAll('#props .swatch').length})`));
+        check(`${label} (largeur ${wl}) : boutons « Copier / Coller le style », pastilles Noir, Blanc + 5`, st.copy && st.paste && st.sw > 0 && st.sw % 7 === 0, st);
+        await overflow(`${label} + rubrique Style, largeur ${wl}`, '#props');
+      }
+    }
+    await c.ev(`import('./js/ui.js').then((m)=>{const d=m.store.active; window.DocModel.removeEdits(d, ${JSON.stringify(ids)}); d.selection=[]; m.bus.emit('doc-changed', d); return 1})`);
+    await c.ev(`(()=>{document.getElementById('props').style.width=''; return 1})()`);
     await setTool('callout'); await sleep(60);
 
     console.log('2. Libellés et unités du panneau Propriétés (légende)');

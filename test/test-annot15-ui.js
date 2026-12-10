@@ -4,7 +4,8 @@
 //   5. texte ajouté souligné (panneau Propriétés) : aperçu et PDF enregistré ;
 //   6. flèches du clavier sur une page pivotée (0 / 90 / 180 / 270°) : l'objet bouge dans le sens de la flèche À L'ÉCRAN ;
 //   7. légende : une seule couleur pour le cadre et la flèche ;
-//   9. rangée de couleurs standard sous chaque choix de couleur du panneau Propriétés.
+//   9. rangée de pastilles sous chaque choix de couleur du panneau Propriétés (depuis la palette personnelle : Noir, Blanc + 5 couleurs
+//      personnelles de départ ; détail de la palette dans test-palette-ui).
 // Usage : node test/test-annot15-ui.js
 const fs = require('fs');
 const os = require('os');
@@ -172,18 +173,18 @@ function check(name, cond, detail) {
     await c.ev(`import('./js/ui.js').then(m=>{const d=m.store.active; d.selection=[]; m.bus.emit('doc-changed', d); return true})`); await sleep(150);
 
     // ------------------------------------------------------------ 9. couleurs standard
-    console.log('9. Couleurs standard sous les choix de couleur');
+    console.log('9. Pastilles (Noir, Blanc, palette personnelle) sous les choix de couleur');
     await selectId(rid); await sleep(300);
-    const sw = await J(`JSON.stringify([...document.querySelectorAll('#props .prop-row')].filter(r=>r.querySelector('.swatches')).map(r=>[r.querySelector('label').textContent, [...r.querySelectorAll('.swatch')].map(b=>b.title+'='+b.dataset.color), r.querySelector('label').htmlFor && !!document.getElementById(r.querySelector('label').htmlFor)]))`);
-    const want = ['Noir=#000000', 'Blanc=#ffffff', 'Bleu=#0000ff', 'Rouge=#ff0000', 'Vert=#008000', 'Jaune=#ffff00', 'Magenta=#ff00ff'];
-    check('rectangle : 7 couleurs standard sous « Couleur » et « Remplissage » (libellé toujours relié au sélecteur)', sw.length === 2 && sw.every(([, l, lab]) => JSON.stringify(l) === JSON.stringify(want) && lab), sw);
-    await c.click(`#props .prop-row:has(.swatches) .swatch[title="Rouge"]`); await sleep(300);
+    const sw = await J(`JSON.stringify([...document.querySelectorAll('#props .prop-row')].filter(r=>r.querySelector('.swatches')).map(r=>[r.querySelector('label').textContent, [...r.querySelectorAll('.swatch')].map(b=>b.getAttribute('aria-label').split(' (')[0]+'='+b.dataset.color), r.querySelector('label').htmlFor && !!document.getElementById(r.querySelector('label').htmlFor)]))`);
+    const want = ['Noir=#000000', 'Blanc=#ffffff', 'Couleur personnelle 1=#0000ff', 'Couleur personnelle 2=#ff0000', 'Couleur personnelle 3=#008000', 'Couleur personnelle 4=#ff8000', 'Couleur personnelle 5=#ffff00'];
+    check('rectangle : Noir, Blanc + 5 couleurs personnelles sous « Couleur » et « Remplissage » (libellé toujours relié au sélecteur)', sw.length === 2 && sw.every(([, l, lab]) => JSON.stringify(l) === JSON.stringify(want) && lab), sw);
+    await c.click(`#props .prop-row:has(.swatches) .swatch[data-color="#ff0000"]`); await sleep(300);
     e = (await edits()).find((x) => x.id === rid);
-    check('clic sur « Rouge » : couleur du trait rouge, sélecteur RVB à jour, pastille marquée', JSON.stringify(e.color) === '[1,0,0]' && (await c.ev(`document.querySelector('#props .prop-row:has(.swatches) input[type=color]').value`)) === '#ff0000' && (await c.ev(`document.querySelector('#props .prop-row:has(.swatches) .swatch[title="Rouge"]').getAttribute('aria-pressed')`)) === 'true', e);
+    check('clic sur « Rouge » : couleur du trait rouge, sélecteur RVB à jour, pastille marquée', JSON.stringify(e.color) === '[1,0,0]' && (await c.ev(`document.querySelector('#props .prop-row:has(.swatches) input[type=color]').value`)) === '#ff0000' && (await c.ev(`document.querySelector('#props .prop-row:has(.swatches) .swatch[data-color="#ff0000"]').getAttribute('aria-pressed')`)) === 'true', e);
     const fillRow = `[...document.querySelectorAll('#props .prop-row')].find(r=>r.querySelector('label').textContent==='Remplissage')`;
     check('remplissage : « Aucun » coché au départ', (await c.ev(`${fillRow}.querySelector('input[type=checkbox]').checked`)) === true);
-    await c.ev(`${fillRow}.querySelector('.swatch[title="Jaune"]').scrollIntoView({block:'center'})`);
-    { const [x, y, w, h] = JSON.parse(await c.ev(`(()=>{const r=${fillRow}.querySelector('.swatch[title="Jaune"]').getBoundingClientRect(); return JSON.stringify([r.left,r.top,r.width,r.height])})()`)); await c.clickXY(x + w / 2, y + h / 2); await sleep(300); }
+    await c.ev(`${fillRow}.querySelector('.swatch[data-color="#ffff00"]').scrollIntoView({block:'center'})`);
+    { const [x, y, w, h] = JSON.parse(await c.ev(`(()=>{const r=${fillRow}.querySelector('.swatch[data-color="#ffff00"]').getBoundingClientRect(); return JSON.stringify([r.left,r.top,r.width,r.height])})()`)); await c.clickXY(x + w / 2, y + h / 2); await sleep(300); }
     e = (await edits()).find((x) => x.id === rid);
     check('clic sur « Jaune » du remplissage : remplissage jaune, « Aucun » décoché', JSON.stringify(e.fill) === '[1,1,0]' && (await c.ev(`${fillRow}.querySelector('input[type=checkbox]').checked`)) === false, e);
     await key('z', 'KeyZ', 90, 2); await sleep(300);

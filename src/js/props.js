@@ -2,6 +2,8 @@
 import { $, bus, store } from './ui.js';
 import * as A from './annotate.js';
 import * as Settings from './settings.js';
+import * as PaletteUI from './palette-ui.js';
+import * as TextStyleUI from './text-style-ui.js';
 
 const { Shapes } = window;
 // Le panneau ne s'ouvre tout seul (à la sélection d'un objet / au choix d'un outil) que si l'utilisateur
@@ -31,30 +33,41 @@ function row(label, control, extraClass) {
   return r;
 }
 
-// Couleurs standard proposées sous chaque choix de couleur (1.5.0), en plus du sélecteur RVB du système.
-export const STANDARD_COLORS = [
-  ['Noir', [0, 0, 0]], ['Blanc', [1, 1, 1]], ['Bleu', [0, 0, 1]], ['Rouge', [1, 0, 0]],
-  ['Vert', [0, 0.5, 0]], ['Jaune', [1, 1, 0]], ['Magenta', [1, 0, 1]],
-];
+// Pastilles sous chaque choix de couleur, en plus du sélecteur RVB du système : Noir et Blanc (fixes) + 5 couleurs personnelles
+// (palette-ui.js, réglage `palette` ; remplace les couleurs standard fixes de la 1.5.0). Clic droit sur une pastille personnelle :
+// « Remplacer par la couleur actuelle » (couleur actuelle = current(), null si « Aucun »).
+const { Palette } = window;
 // Rangée de pastilles : pick(couleur) applique la couleur (et met à jour le sélecteur RVB associé).
 function swatches(f, current, pick) {
   const d = document.createElement('div');
   d.className = 'swatches';
   d.setAttribute('role', 'group');
-  d.setAttribute('aria-label', 'Couleurs standard : ' + (f.label || ''));
-  const cur = current ? toHex(current) : null;
-  for (const [name, c] of STANDARD_COLORS) {
+  d.setAttribute('aria-label', 'Palette : ' + (f.label || ''));
+  const now = current();
+  const cur = now ? toHex(now) : null;
+  const add = (name, c, slot) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'swatch';
-    b.title = name;
-    b.setAttribute('aria-label', name);
+    b.className = 'swatch' + (slot === undefined ? '' : ' perso');
+    b.title = slot === undefined ? name : `${name} (${toHex(c)}) — clic droit : remplacer par la couleur actuelle`;
+    b.setAttribute('aria-label', slot === undefined ? name : `${name} (${toHex(c)})`);
     b.style.background = toHex(c);
     b.dataset.color = toHex(c);
+    if (slot !== undefined) {
+      b.dataset.slot = String(slot);
+      b.addEventListener('contextmenu', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const kb = e.clientX === 0 && e.clientY === 0; // touche Menu / Maj+F10
+        const r = b.getBoundingClientRect();
+        PaletteUI.openMenu(b, slot, current, kb ? r.left : e.clientX, kb ? r.bottom + 2 : e.clientY, kb);
+      });
+    }
     b.setAttribute('aria-pressed', String(cur === toHex(c)));
     b.addEventListener('click', () => pick(c.slice()));
     d.append(b);
-  }
+  };
+  for (const [name, c] of Palette.FIXED) add(name, c);
+  PaletteUI.colors().forEach((c, i) => add(`Couleur personnelle ${i + 1}`, c, i));
   return d;
 }
 
@@ -69,7 +82,7 @@ function control(doc, f, val) {
   if (f.kind === 'color') {
     const i = input('color', { value: toHex(val || [0, 0, 0]) });
     i.addEventListener('change', () => apply(fromHex(i.value)));
-    return wrap(i, swatches(f, val || [0, 0, 0], (c) => { i.value = toHex(c); apply(c); }));
+    return wrap(i, swatches(f, () => fromHex(i.value), (c) => { i.value = toHex(c); apply(c); }));
   }
   if (f.kind === 'colorOrNone') {
     const none = document.createElement('label');
@@ -83,7 +96,7 @@ function control(doc, f, val) {
     i.disabled = !val;
     cb.addEventListener('change', () => apply(cb.checked ? null : fromHex(i.value)));
     i.addEventListener('change', () => apply(fromHex(i.value)));
-    return wrap(i, none, swatches(f, val, (col) => { i.value = toHex(col); i.disabled = false; cb.checked = false; apply(col); }));
+    return wrap(i, none, swatches(f, () => (cb.checked ? null : fromHex(i.value)), (col) => { i.value = toHex(col); i.disabled = false; cb.checked = false; apply(col); }));
   }
   if (f.kind === 'text') {
     const i = input('text', { value: val === undefined || val === null ? '' : val, maxLength: 40 });
@@ -160,6 +173,7 @@ function render(doc, ctx) {
     groups.get(group).push(row(f.label, control(doc, fx, valueOf(ctx, fx)), f.kind === 'bool' ? 'inline' : ''));
   }
   for (const [group, rows] of groups) { const h = document.createElement('h3'); h.textContent = group; body.append(h, ...rows); }
+  if (!ctx.virtual && !ctx.pending && TextStyleUI.canCopy(doc)) body.append(...styleBlock(doc)); // copier / coller le style des objets texte
   // Texte remplacé : police d'origine → police standard retenue (modifiable ci-dessus)
   const rep = !ctx.virtual && ctx.objs.length === 1 && ctx.objs[0].type === 'replace' ? ctx.objs[0] : null;
   if (rep && rep.origFont) {
@@ -171,6 +185,25 @@ function render(doc, ctx) {
   }
   if (!body.children.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Aucun réglage pour cet objet.'; body.append(p); }
   if (focus) { const el = body.querySelector(`[data-fkey="${CSS.escape(focus)}"]`); if (el) el.focus(); }
+}
+
+// Rubrique « Style » (texte ajouté, note, légende) : copier le style du premier objet texte sélectionné, le coller sur tous (une étape).
+function styleBlock(doc) {
+  const h = document.createElement('h3');
+  h.textContent = 'Style';
+  const d = document.createElement('div');
+  d.className = 'prop-style';
+  const btn = (id, label, title, fn, disabled) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'secondary'; b.id = id; b.textContent = label; b.title = title; b.disabled = !!disabled;
+    b.addEventListener('click', () => fn(doc));
+    return b;
+  };
+  d.append(
+    btn('prop-style-copy', 'Copier le style', 'Mémorise police, taille, gras, italique, souligné, couleurs, alignement, fond, bordure, ombre, opacité (pas le texte ni la position) (Ctrl+Maj+C)', TextStyleUI.copyStyle),
+    btn('prop-style-paste', 'Coller le style', TextStyleUI.hasStyle() ? 'Applique le style copié aux objets texte sélectionnés, en une étape (Ctrl+Maj+V)' : 'Copiez d\'abord le style d\'un texte, d\'une note ou d\'une légende (Ctrl+Maj+C)', TextStyleUI.pasteStyle, !TextStyleUI.hasStyle()),
+  );
+  return [h, d];
 }
 
 export function refresh() {
@@ -227,5 +260,7 @@ export function initProps() {
   $('props-pin').addEventListener('click', () => { Settings.set('pinProps', !Settings.get('pinProps')); applyPin(); bus.emit('view', store.active); });
   bus.on('doc-changed', () => refresh());
   bus.on('tool', () => refresh());
+  bus.on('palette', () => refresh()); // palette changée (Réglages ou clic droit) : pastilles à jour sans redémarrage
+  bus.on('text-style', () => refresh()); // « Coller le style » devient disponible
   refresh();
 }

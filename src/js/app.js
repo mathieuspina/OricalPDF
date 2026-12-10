@@ -32,6 +32,8 @@ import * as Print from './print-ui.js';
 import { initAnim, startupSpin, getAnim, setAnim } from './anim.js';
 import * as Settings from './settings.js';
 import * as FavUI from './favorites-ui.js';
+import * as PaletteUI from './palette-ui.js';
+import * as TextStyleUI from './text-style-ui.js';
 import * as EditUI from './editable-ui.js';
 import * as UpdateUI from './update-ui.js';
 import * as Commands from './commands.js';
@@ -645,6 +647,8 @@ document.addEventListener('keydown', async (e) => {
   const inField = inTextarea || ['INPUT', 'SELECT'].includes(e.target.tagName);
   const doc = active();
 
+  // Ctrl+Maj+C / Ctrl+Maj+V : copier / coller le style d'un objet texte sélectionné (sinon la touche suit son chemin habituel).
+  if (doc && !inField && TextStyleUI.handleKey(doc, e)) { e.preventDefault(); toast(key === 'c' ? 'Style copié (Ctrl+Maj+V pour le coller).' : 'Style collé.', 1500); return; }
   // Ctrl+V : image du presse-papiers (nouvelle) ou objets copiés dans l'application.
   if (ctrl && key === 'v' && doc && !inField) { e.preventDefault(); Stamps.pasteFromClipboard(doc); return; }
   if (ctrl && key === 'c' && doc && !inField && doc.selection.length) Stamps.markInternalCopy();
@@ -700,6 +704,7 @@ document.addEventListener('keydown', async (e) => {
   await Settings.loadSettings();
   await Stamps.initStamps();
   Sidebar.initSidebar();
+  PaletteUI.initPalette();
   Props.initProps();
   Measures.initMeasure();
   initPan();
