@@ -56,8 +56,12 @@ check('EULA en texte brut : titres, gras, code et liens simplifiés, fins de lig
   check('EULA.fr.md : texte figé (empreinte), en-tête conservé (titre, version du 24 novembre 2026, Éditeur, Logiciel)',
     sha(eula) === '7dc7fce173bac0f21df79411bee5047aa243be0f85f714873c31cbc8cef054c0' &&
     /^# Contrat de licence utilisateur final — Orical PDF\n\nVersion du 24 novembre 2026\. Éditeur : Orical \(« l'Éditeur »\)\. Logiciel : Orical PDF,/.test(eula), sha(eula));
-  check('POLITIQUE-CONFIDENTIALITE.md : texte figé (empreinte ; 24/11/2026 : recherche de mise à jour décrite)',
-    sha(read('POLITIQUE-CONFIDENTIALITE.md')) === '85b3f7d8c441649dcaa1286afa870b8ba77543938db89c9137a0e35c5d7f0402', sha(read('POLITIQUE-CONFIDENTIALITE.md')));
+  // 10/12/2026 (consigne de l'utilisateur, format réel de latest.json) : politique seule modifiée, « Version du 10 décembre 2026 » : les liens
+  // du bandeau ouvrent github.com dans le NAVIGATEUR, le logiciel ne contacte que orical.app (EULA inchangé : il ne décrit que la requête).
+  check('POLITIQUE-CONFIDENTIALITE.md : texte figé (empreinte ; 10/12/2026 : liens github.com ouverts dans le navigateur)',
+    sha(read('POLITIQUE-CONFIDENTIALITE.md')) === '4f52c3e6a28b57ca1c45bc4830e4e2f43e3c5828acac335d909e0149ea5820de' &&
+    /^# Politique de confidentialité — Orical PDF\n\nVersion du 10 décembre 2026\./.test(read('POLITIQUE-CONFIDENTIALITE.md')) &&
+    /ne contacte que `orical\.app`/.test(read('POLITIQUE-CONFIDENTIALITE.md')), sha(read('POLITIQUE-CONFIDENTIALITE.md')));
   check('EULA et politique : la recherche de mise à jour est décrite exactement (orical.app, une fois par jour, désactivable, adresse IP)',
     /recherche de mise à jour \(une requête HTTPS vers orical\.app, une fois par jour au plus, désactivable\)/.test(eula) && /adresse IP/.test(eula) &&
     /https:\/\/orical\.app\/orical-pdf\/latest\.json/.test(read('POLITIQUE-CONFIDENTIALITE.md')) && /DisableUpdateCheck/.test(read('POLITIQUE-CONFIDENTIALITE.md')) &&

@@ -6,9 +6,13 @@
 // aucun en-tête ajouté, certificat TLS vérifié par Chromium (magasin de Windows ; jamais désactivé), délai 8 s, 64 Ko au plus, redirections
 // seulement vers le même hôte (3 au plus). Désactivable : réglage update.auto (recherche automatique) ou stratégie d'entreprise
 // DisableUpdateCheck = 1 (DWORD) sous HKLM / HKCU\Software\Policies\Orical\OricalPDF (automatique ET manuelle).
-// Installation : jamais faite ici ; « Télécharger » ouvre dans le navigateur l'adresse VALIDÉE du fichier latest.json (update:open).
+// Installation : jamais faite ici ; update:open(kind) ouvre dans le NAVIGATEUR (shell.openExternal) une adresse github.com VALIDÉE du
+// fichier latest.json (jamais une adresse venant du rendu, jamais téléchargée par l'application) : 'download' = installeur (version
+// installée) ou version portable (page de la version si absente), 'release' = page de la version, 'sha256' = SHA256SUMS.txt.
+// Version portable : variable PORTABLE_EXECUTABLE_DIR posée par le lanceur portable d'electron-builder (templates/nsis/portable.nsi).
 // Tests : ORICALPDF_TEST_UPDATE_URL (http://127.0.0.1:port/…), ORICALPDF_TEST_POLICY_KEY (HKCU\Software\OricalPDF-Test-…),
-// ORICALPDF_TEST_UPDATE_DELAY_MS, pris en compte SEULEMENT si ORICALPDF_USER_DATA contient le témoin .oricalpdf-test.
+// ORICALPDF_TEST_UPDATE_DELAY_MS, ORICALPDF_TEST_PORTABLE (1 = portable, 0 = installée), pris en compte SEULEMENT si ORICALPDF_USER_DATA
+// contient le témoin .oricalpdf-test.
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
@@ -28,6 +32,11 @@ function sourceUrl(env) {
   // tests automatisés (fenêtres hors écran) sans serveur local : AUCUNE requête réelle vers orical.app
   if (env.ORICALPDF_TEST_HEADLESS === '1') return null;
   return U.URL;
+}
+// Version portable (lanceur portable d'electron-builder) ou installée ; en test, ORICALPDF_TEST_PORTABLE l'impose
+function isPortable(env) {
+  if (testMode(env) && /^[01]$/.test(env.ORICALPDF_TEST_PORTABLE || '')) return env.ORICALPDF_TEST_PORTABLE === '1';
+  return !!env.PORTABLE_EXECUTABLE_DIR;
 }
 function policyKeys(env) {
   const t = env.ORICALPDF_TEST_POLICY_KEY;
@@ -107,7 +116,7 @@ function check() {
 async function state() {
   const s = settings();
   const policy = await policyDisabled();
-  return { auto: s.auto !== false, lastCheck: s.lastCheck, lastStatus: s.lastStatus, lastVersion: s.lastVersion, ignored: s.ignored, policy,
+  return { auto: s.auto !== false, lastCheck: s.lastCheck, lastStatus: s.lastStatus, lastVersion: s.lastVersion, ignored: s.ignored, policy, portable: isPortable(ctx.env),
     current: ctx.app.getVersion(), available: available && U.offer(available, ctx.app.getVersion(), s.ignored) ? available : null };
 }
 
@@ -128,8 +137,12 @@ function schedule() {
   setTimeout(run, delay).unref();
 }
 
-function open() {
-  const url = available && U.safeUrl(available.url); // adresse VALIDÉE du fichier, jamais une adresse venant du rendu
+// kind : 'download' | 'release' | 'sha256' (seule donnée venant du rendu) ; l'adresse vient du fichier validé et est REVALIDÉE ici
+const FIELD = { setup: 'setup', portable: 'portable', release: 'release', sha256: 'sha256Url' };
+function open(kind) {
+  if (!available || !['download', 'release', 'sha256'].includes(kind)) return Promise.resolve(false);
+  const k = kind === 'download' ? U.downloadKind(available, isPortable(ctx.env)) : kind;
+  const url = U.safeReleaseUrl(available[FIELD[k]], available.version, k);
   if (!url) return Promise.resolve(false);
   if (ctx.env.ORICALPDF_TEST_EXTERNAL) { fs.appendFileSync(ctx.env.ORICALPDF_TEST_EXTERNAL, 'update\t' + url + '\n'); return Promise.resolve(true); }
   return ctx.electron.shell.openExternal(url).then(() => true, () => false);
@@ -146,7 +159,7 @@ function set(patch) {
 async function diagLine() {
   const s = await state();
   const d = s.lastCheck ? new Date(s.lastCheck).toISOString().slice(0, 16).replace('T', ' ') : 'jamais';
-  return `Recherche de mise à jour : ${s.policy ? 'désactivée par stratégie' : (s.auto ? 'automatique' : 'manuelle seulement')} ; dernière : ${d} ; résultat : ${s.lastStatus || '—'}${s.lastVersion ? ' (' + s.lastVersion + ')' : ''}`;
+  return `Recherche de mise à jour : ${s.policy ? 'désactivée par stratégie' : (s.auto ? 'automatique' : 'manuelle seulement')} ; dernière : ${d} ; résultat : ${s.lastStatus || '—'}${s.lastVersion ? ' (' + s.lastVersion + ')' : ''} ; version ${s.portable ? 'portable' : 'installée'}`;
 }
 
 function init(c) {
@@ -155,7 +168,7 @@ function init(c) {
   ipcMain.handle('update:state', () => state());
   ipcMain.handle('update:check', () => check());
   ipcMain.handle('update:set', (_e, patch) => set(patch));
-  ipcMain.handle('update:open', () => open());
+  ipcMain.handle('update:open', (_e, kind) => open(kind));
 }
 
-module.exports = { init, schedule, check, state, diagLine, sourceUrl, policyKeys, testMode, TIMEOUT, AGENT, PARTITION, POLICY_KEYS };
+module.exports = { init, schedule, check, state, diagLine, sourceUrl, policyKeys, testMode, isPortable, TIMEOUT, AGENT, PARTITION, POLICY_KEYS };

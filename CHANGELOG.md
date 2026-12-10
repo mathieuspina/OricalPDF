@@ -6,6 +6,7 @@ Pour la mise à jour d'un poste, voir [RELEASING.md](RELEASING.md#mettre-à-jour
 ## Non publié
 - Cotes : l'outil Cote ne pose plus que des cotes alignées (Ortho, F8, pour une cote horizontale ou verticale) ; les touches H / V / A sont retirées. Les anciennes cotes horizontales / verticales s'affichent à l'identique et peuvent être converties en cotes alignées depuis le panneau Propriétés.
 - Échelles : chaque mesure (cote, distance, polyligne, surface, cercle) garde l'échelle avec laquelle elle a été posée ; changer l'échelle d'une page ou d'un bloc ne modifie plus les mesures déjà posées (Ctrl+Z annule le tout en une fois). Panneau Propriétés > Échelle pour changer celle d'une ou de plusieurs mesures, ou la faire suivre la page.
+- Mises à jour : la recherche lit le fichier latest.json du site dans son format actuel (généré depuis la Release GitHub). « Télécharger » ouvre dans le navigateur l'installeur, ou la version portable si vous utilisez la version portable ; nouveaux liens « Voir les nouveautés » et « Empreintes SHA-256 ». L'application ne contacte toujours que orical.app. Les versions 1.4.0 à 1.6.0 ne lisent pas ce format : elles ne signalent pas cette version.
 
 ## 1.6.0 — 2026-12-03
 - Cotes : nouvelle cote de plan en 3 clics, associée à ses deux points (déplacer un point recalcule la valeur) ; H / V / A imposent l'orientation, poignées pour déplacer les points, la ligne de cote et le texte, double-clic pour un texte forcé.

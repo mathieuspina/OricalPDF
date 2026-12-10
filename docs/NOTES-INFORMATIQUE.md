@@ -23,9 +23,14 @@ Version de référence : 1.6.0. Tout ce qui suit est vérifié dans la configura
   (environ 10 s après l'ouverture, ou sur « Rechercher maintenant ») une requête HTTPS GET vers `https://orical.app/orical-pdf/latest.json`
   (port 443) : ni donnée personnelle, ni document, ni identifiant, ni version installée (agent utilisateur générique, sans cookie).
   Certificat TLS toujours vérifié (magasin de certificats de Windows, proxy du système). Réponse plafonnée à 64 Ko, délai 8 s, redirections
-  seulement vers le même hôte. Si une mise à jour existe, un bandeau propose « Télécharger » (ouvre le navigateur) : rien n'est installé seul.
+  seulement vers le même hôte. Le fichier (généré depuis la Release GitHub publiée) donne la version et les adresses github.com de la
+  Release ; il est refusé si une adresse n'est pas exactement celle de la Release de cette version. Si une mise à jour existe, un bandeau
+  propose « Télécharger » (installeur pour une version installée, version portable pour la version portable), « Voir les nouveautés »
+  et « Empreintes SHA-256 » : ces liens s'ouvrent dans le NAVIGATEUR (github.com) ; l'application ne télécharge et n'installe rien
+  elle-même et ne contacte que orical.app.
   - **Pare-feu / proxy** : autoriser `orical.app` (HTTPS) si la recherche est souhaitée ; sinon, un blocage est sans conséquence (échec
-    silencieux de la recherche automatique).
+    silencieux de la recherche automatique). Le téléchargement lui-même passe par le navigateur (`github.com` et ses domaines de
+    téléchargement, selon la politique du navigateur), jamais par Orical PDF.
   - **Désactiver pour tous** (stratégie) : valeur DWORD `DisableUpdateCheck` = `1` sous `HKLM\Software\Policies\Orical\OricalPDF` (ou
     `HKCU\Software\Policies\Orical\OricalPDF`). Recherche automatique ET manuelle désactivées ; la case des Réglages est grisée avec la mention
     « Désactivée par votre administrateur ». Absence de clé = recherche autorisée (l'utilisateur peut la désactiver dans Réglages > Mises à jour).

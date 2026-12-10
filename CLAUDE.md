@@ -10,7 +10,9 @@ Dépôt : GitHub (branche main). Règle : un push à la fin de chaque sous-étap
 IDENTITÉ DES COMMITS : commits (et tags) signés OricalPDF + adresse masquée depuis la 1.4.0 (décision du 24/11/2026 ; user.name local du dépôt) ; les commits
 antérieurs à cette décision restent SpinASoft, historique non réécrit. Contrôle : `git log --format='%h %an <%ae> | %cn <%ce>' main..HEAD`.
 Contraintes permanentes : licences permissives uniquement (jamais GPL/AGPL/LGPL), fenêtres (rendu) hors ligne : CSP stricte et installNetGuard
-INCHANGÉS ; seule connexion de l'application = recherche de mise à jour du processus principal vers orical.app, désactivable (1.4.0) ; interface en français,
+INCHANGÉS ; seule connexion de l'application = recherche de mise à jour du processus principal vers orical.app, désactivable (1.4.0) ; les adresses
+github.com de la Release lues dans latest.json sont seulement OUVERTES dans le navigateur (shell.openExternal, après revalidation), jamais
+téléchargées par l'application ; interface en français,
 annotations « figées » à l'enregistrement (aperçu et écriture partagent la même géométrie), outils persistants, panneaux flottants.
 Protocole : un lot / une sous-étape à la fois, rapport court au format habituel (fait / tests / non testé / choix / limites / checklist manuelle /
 commits), puis ATTENDRE le « go » de l'utilisateur. Ne jamais prétendre avoir testé ce qui ne l'a pas été.
@@ -55,6 +57,19 @@ en une étape ; masqué sur les réglages de l'outil) ; props.js : f.options peu
 Limites : mesure posée dans un bloc sans échelle = échelle de page figée (ne suit pas une échelle donnée ensuite au bloc) ; ratio d'une
 échelle propre périmé après homothétie de bloc (blocs.js n'ajuste que mm/pt ; le champ calcule son libellé depuis mm/pt). NON testés :
 impression réelle, réouverture d'un vrai PDF modifiable dans l'application, export des retouches depuis l'interface, suite complète, build.
+(3) LATEST.JSON AU FORMAT RÉEL (2026-12-10) : le site génère https://orical.app/orical-pdf/latest.json depuis la
+dernière Release GitHub : {name?, version, date, release, setup, portable?, sha256?} (adresses github.com). update-check.parse : name absent
+ou « Orical PDF » ; safeReleaseUrl(u, version, kind) = https, hôte exactement github.com, ni port / identifiants / ? / # / % / \ / espace,
+forme déjà normalisée (href === u), chemin EXACT /<propriétaire>/OricalPDF/releases/tag/v<V> | download/v<V>/OricalPDF-Setup-<V>.exe |
+OricalPDF-Portable-<V>.exe | SHA256SUMS.txt, propriétaire [A-Za-z0-9-]{1,39} IDENTIQUE (casse comprise) dans les 4 ; release + setup
+obligatoires ; info {version, date, release, setup, portable|null, sha256Url|null, notes} (notes facultatives, conservées) ; SCHÉMA 1 SUPPRIMÉ
+(plus aucun producteur ni lecteur ; safeUrl orical.app gardé) → les 1.4.0-1.6.0 installées ne voient plus les nouvelles versions.
+update-main : isPortable = PORTABLE_EXECUTABLE_DIR (posée par templates/nsis/portable.nsi d'electron-builder 25.1.8) ; en mode test
+ORICALPDF_TEST_PORTABLE 1 / 0 ; open(kind) 'download' (setup | portable, repli release) | 'release' | 'sha256', adresse revalidée ;
+diagnostic « ; version installée | portable » ; state.portable. UI : #update-release « Voir les nouveautés », #update-sha256 « Empreintes
+SHA-256 » (masqué sans sha256), « Détails » masqué sans notes, plus d'empreinte brute (#update-sha retiré). make-latest-json : même format,
+--owner <compte> ou gh repo view (jamais en dur), portable / sha256 seulement si présents dans dist/. Politique « Version du 10 décembre
+2026 » (empreinte de test-public mise à jour volontairement) ; EULA inchangé. Tests : propriétaire FICTIF « exemple-org ».
 POSTE (2026-12-10) : node_modules absent au départ (`NODE_OPTIONS=--use-system-ca npm ci`, aucun fichier suivi modifié) ; aucune identité
 locale → `git config --local user.name OricalPDF` + adresse masquée ; pas de fichier de motifs privés (scan avec un fichier minimal hors dépôt).
 Version : 1.6.0 (2026-12-03) : branche `orical-cotes-accroches-blocs` fusionnée en avance rapide dans main, commit « release: 1.6.0 »,
@@ -146,7 +161,7 @@ un autre poste). Correctif du modèle (copie bornée dans multiUser.nsh) PROPOS�
 l'utilisateur). Le champ « résultat du test antivirus » de la consigne était vide. CORRIGÉ en A : dossier d'installation VIDE laissé par la
 désinstallation (le modèle fait `SetOutPath $INSTDIR` dans un.onInit → dossier courant du désinstalleur, 4 / 4) : `customUnInstall` finit par
 `SetOutPath "$TEMP"` puis `RMDir "$INSTDIR"` (sans /r) ; vérifié par test:update sur le build. test-update : une relance après plantage, journalisée.
-RECHERCHE DE MISE À JOUR (C) : `src/update-check.js` (UMD pur) : `parse` schéma 1 STRICT {"schema":1,"version":"x.y.z","date":"AAAA-MM-JJ",
+RECHERCHE DE MISE À JOUR (C) : `src/update-check.js` (UMD pur) : `parse` schéma 1 STRICT (REMPLACÉ le 2026-12-10 par le format réel, voir (3) en tête) {"schema":1,"version":"x.y.z","date":"AAAA-MM-JJ",
 "url":"https://orical.app/…","sha256":"64 hex","notes":[…]} (64 Ko max, hôtes orical.app / www.orical.app, https sans identifiants ni port,
 notes ≤ 20 × 200 caractères, contrôle / bidi retirés, champs inconnus ignorés), compareVersions, isNewer (strictement), shouldCheck (une fois
 par jour, horloge qui recule = nouvelle recherche), ignored, policyDisabled (sortie de reg.exe). `update-main.js` (processus principal SEUL ;
@@ -446,5 +461,6 @@ Pièges : tests de pointeur dans la zone visible de la page (coordonnées en poi
 | 1.5 : impression une tâche (print-layout dominantSheet / planSheets / singleJob, print-ui #pr-split, print-main garde-fou / journal / attente) | test-print (§ 1.5.0), test-print-ui (36), test-print-opts-ui (66), test-print-async-ui (17), test-help-ui (29) | 6921a59 |
 | cote toujours alignée : measure-ui (dimObject, plus de tool.key), dimension-ui (Orientation ancienne → alignée, propPatch), dimension.js (create = aligned) | test-dimension (47), test-dimension-ui (34), test-measure-rotate-ui (11), test-measure-ui (35), test-props-layout-ui (101), test-help-ui (29), test-ribbon (6), test-format-v2 (32) | bca201c |
 | échelle propre des mesures : measure (SCALED, scaleAtPose, freezeForPages, freezeForBloc, applyScaleChange), measure-ui (poseScale, applyScale en une étape, note), measure-scale-ui (champ Échelle), props (options fonction, f.set) | test-measure, test-format-v2 (36), test-retouches (26), test-dimension-ui (51 : pose, page 1:50, Ctrl+Z / Y, champ, Ctrl+D, copier-coller vers la page 2), test-measure-ui (36, adapté), test-blocs-ui (24), test-props-layout-ui (101), test-help-ui (29), test-measure-rotate-ui (11) | (voir git log) |
+| latest.json au format réel : update-check (parse, safeReleaseUrl, downloadKind), update-main (isPortable, open(kind), diagnostic), update-ui / index.html / style.css (liens), preload (updateOpen(kind)), make-latest-json, aide, politique (empreinte), RELEASING § 9, NOTES-INFORMATIQUE | test-update-check (120), test-update-ui (52), test-release (31), test-public (23), test-help-ui, test-click-ui (41), test-props-layout-ui (101) | (voir git log) |
 | publication 1.4.0 (main en avance rapide, tag v1.4.0, Release Latest, SHA256SUMS, latest.json produit) | suite complète 75 / 75 sur 01ae414 ; test:packaged n°1 (séries + 2 cycles verts ; profil réel modifié par une impression RÉELLE de l'utilisateur pendant le test) et n°2 (séries vertes, profil inchangé ; cycle 1 : installeur planté 2 fois, publication décidée par l'utilisateur) ; test:update 20 / 20 ; scan arbre / historique / installeur propre ; empreintes du brouillon et des adresses publiques vérifiées | 01ae414, tag v1.4.0 |
 | publication 1.2.1 (tag, Release, SHA256SUMS) ; package-lock resynchronisé entre les deux copies, icônes lucide 1.77.0 | suite complète, test:packaged, scan complet (arbre, historique, installeur extrait) ; après resynchronisation : npm test, licences, test-help-ui, test-ribbon-layout-ui, test-ocr-ui | 6716621 ; resynchronisation (voir git log) |

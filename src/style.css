@@ -398,7 +398,7 @@ body[data-anim=none] *, body[data-anim=none] *::before, body[data-anim=none] *::
 .update-banner .update-more { max-height: 30vh; overflow-y: auto; }
 .update-banner .update-more ul { margin: 0 0 6px; padding-left: 18px; }
 .update-banner .update-more li { overflow-wrap: anywhere; }
-.update-banner code { overflow-wrap: anywhere; word-break: break-all; font-size: 11px; }
+.update-banner .update-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .update-banner .update-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .sm-choice { align-items: flex-start; }
 .sm-choice input { margin-top: 3px; }

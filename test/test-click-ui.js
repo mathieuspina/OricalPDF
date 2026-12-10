@@ -94,7 +94,7 @@ function check(name, cond, detail) {
     await view('boîte d\'impression', '#printdlg', 5); await c.click('#pr-cancel'); await sleep(200);
     await c.click('#btn-help'); await sleep(300); await view('aide (sommaire, recherche, fermer)', '#helpws', 15); await c.click('#help-close'); await sleep(200);
     await show('edit-restore'); await sleep(100); await view('bandeau de restauration des annotations modifiables', '#edit-restore', 1); await hide('edit-restore');
-    await show('update-banner'); await show('update-more'); await sleep(100); await view('bandeau de mise à jour (Détails, Télécharger, Plus tard, Ignorer)', '#update-banner', 4); await hide('update-more'); await hide('update-banner');
+    await show('update-banner'); await show('update-more'); await show('update-more-btn'); await show('update-sha256'); await sleep(100); await view('bandeau de mise à jour (Détails, Voir les nouveautés, Empreintes SHA-256, Télécharger, Plus tard, Ignorer)', '#update-banner', 6); await hide('update-sha256'); await hide('update-more-btn'); await hide('update-more'); await hide('update-banner');
     await show('sb-editable'); await sleep(100); await view('barre d\'état (indicateur « Annotations modifiables »)', '#statusbar', 3); await hide('sb-editable');
     for (const id of ['mcdlg', 'unsaved', 'stampdlg', 'sigdlg', 'pgdlg', 'numdlg', 'fldorder', 'about', 'savemode']) { await show(id); await sleep(150); await view('boîte #' + id, '#' + id, 2); await hide(id); }
     await c.click('#props-toggle'); await sleep(400);

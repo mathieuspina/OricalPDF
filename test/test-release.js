@@ -72,25 +72,36 @@ check('package.json : scripts checksums, release-notes, test:update', ['checksum
   check('package.json : script latest-json', pkg.scripts['latest-json'] === 'node scripts/make-latest-json.js');
   const fake = fs.mkdtempSync(path.join(os.tmpdir(), 'oricalpdf-latest-'));
   fs.writeFileSync(path.join(fake, 'package.json'), JSON.stringify({ version: '9.8.7' }));
-  fs.writeFileSync(path.join(fake, 'CHANGELOG.md'), '# Journal\n\n## 9.8.7 — 2026-12-01\nRésumé.\n- Point 1 sur\n  deux lignes\n- Point 2 <b>gras</b>\n### Détail\n' +
-    Array.from({ length: 12 }, (_, i) => `- Ligne ${i + 3}`).join('\n') + '\n\n## 9.8.6 — 2026-11-01\n- Ancien\n');
-  const r0 = LJ.main(fake);
+  const OWNER = 'exemple-org'; // propriétaire FICTIF (le vrai n'est jamais écrit dans le dépôt)
+  const r0 = LJ.main(fake, { owner: OWNER });
   check('latest-json : refus (code 2) si l\'installeur de la version est absent', r0.code === 2 && /Installeur absent/.test(r0.message) && !fs.existsSync(path.join(fake, 'dist', 'latest.json')), r0);
   fs.mkdirSync(path.join(fake, 'dist'));
   fs.writeFileSync(path.join(fake, 'dist', 'OricalPDF-Setup-9.8.7.exe'), 'installeur factice');
-  const r1 = LJ.main(fake);
+  const r1 = LJ.main(fake, { owner: OWNER, date: '2026-12-01' });
   const written = r1.code === 0 ? fs.readFileSync(path.join(fake, 'dist', 'latest.json'), 'utf8') : '';
   const p = UpdateCheck.parse(written);
-  check('latest-json : fichier écrit, accepté par UpdateCheck.parse (schéma 1, version, page de téléchargement, empreinte de l\'installeur)',
-    r1.code === 0 && p.ok && p.info.version === '9.8.7' && p.info.url === 'https://orical.app/orical-pdf/' && p.info.sha256 === sha256(path.join(fake, 'dist', 'OricalPDF-Setup-9.8.7.exe')) && /^\d{4}-\d\d-\d\d$/.test(p.info.date), { r1, p });
-  check('latest-json : 8 premières lignes de la section (point de liste + ligne de suite réunis, titres écartés, autre version exclue)',
-    p.ok && p.info.notes.length === 8 && p.info.notes[0] === 'Résumé.' && p.info.notes[1] === 'Point 1 sur deux lignes' && p.info.notes[2] === 'Point 2 <b>gras</b>' && !p.info.notes.some((n) => /Ancien|Détail/.test(n)), p.info && p.info.notes);
-  check('latest-json : refus si la section de la version manque', !LJ.build({ changelog: '# x\n## 1.0.0\n- a\n', version: '9.8.7', sha: 'a'.repeat(64), date: '2026-12-01' }).ok);
-  check('latest-json : refus si le résultat est invalide (empreinte incorrecte)', !LJ.build({ changelog: '## 9.8.7\n- a\n', version: '9.8.7', sha: 'xyz', date: '2026-12-01' }).ok);
+  const GH = `https://github.com/${OWNER}/OricalPDF/releases`;
+  const j1 = written ? JSON.parse(written) : {};
+  check('latest-json : fichier écrit au format RÉEL (name, version, date, release, setup), accepté par UpdateCheck.parse',
+    r1.code === 0 && p.ok && j1.name === 'Orical PDF' && p.info.version === '9.8.7' && p.info.date === '2026-12-01' && p.info.release === GH + '/tag/v9.8.7' &&
+    p.info.setup === GH + '/download/v9.8.7/OricalPDF-Setup-9.8.7.exe' && Object.keys(j1).join() === 'name,version,date,release,setup', { r1, j1 });
+  check('latest-json : sans version portable ni SHA256SUMS.txt dans dist : champs « portable » / « sha256 » absents, pas de notes', p.ok && p.info.portable === null && p.info.sha256Url === null && p.info.notes.length === 0, p.info);
+  fs.writeFileSync(path.join(fake, 'dist', 'OricalPDF-Portable-9.8.7.exe'), 'portable factice');
+  fs.writeFileSync(path.join(fake, 'dist', 'SHA256SUMS.txt'), sha256(path.join(fake, 'dist', 'OricalPDF-Setup-9.8.7.exe')) + '  OricalPDF-Setup-9.8.7.exe\n');
+  const r2 = LJ.main(fake, { owner: OWNER, date: '2026-12-01' });
+  const p2 = UpdateCheck.parse(r2.code === 0 ? fs.readFileSync(path.join(fake, 'dist', 'latest.json'), 'utf8') : '');
+  check('latest-json : avec version portable et SHA256SUMS.txt : « portable » et « sha256 » ajoutés (même propriétaire, même version)',
+    p2.ok && p2.info.portable === GH + '/download/v9.8.7/OricalPDF-Portable-9.8.7.exe' && p2.info.sha256Url === GH + '/download/v9.8.7/SHA256SUMS.txt', { r2, p2 });
+  check('latest-json : refus si le propriétaire est invalide (syntaxe GitHub)', !LJ.build({ owner: 'ex_org', version: '9.8.7', date: '2026-12-01' }).ok && !LJ.build({ owner: 'a'.repeat(40), version: '9.8.7', date: '2026-12-01' }).ok);
+  check('latest-json : refus si le résultat est invalide (date incorrecte)', !LJ.build({ owner: OWNER, version: '9.8.7', date: '2026-13-01' }).ok);
+  check('latest-json : arguments « --owner <compte> [racine] »', (() => { const a = LJ.args(['--owner', 'x-y', 'C:/r']); return a.owner === 'x-y' && a.root === 'C:/r'; })());
+  const src = fs.readFileSync(path.join(root, 'scripts', 'make-latest-json.js'), 'utf8');
+  check('latest-json : propriétaire jamais écrit en dur (argument ou gh repo view)', /nameWithOwner/.test(src) && !/github\.com\/[A-Za-z0-9-]+\/OricalPDF/.test(src));
   fs.rmSync(fake, { recursive: true, force: true });
   const rel = fs.readFileSync(path.join(root, 'RELEASING.md'), 'utf8');
   check('RELEASING : latest.json transmis APRÈS la Release et la page de téléchargement, jamais avant ; retrait = republier l\'ancien',
     /npm run latest-json/.test(rel) && /JAMAIS[^.]*latest\.json[^.]*avant/i.test(rel) && /republier l'ancien latest\.json/.test(rel));
+  check('RELEASING : format réel décrit (généré depuis la Release GitHub ; release, setup, portable, sha256)', /Release GitHub/.test(rel) && ['"release"', '"setup"', '"portable"', '"sha256"'].every((k) => rel.includes(k)));
 }
 
 // 4. Dépôt : aucun binaire suivi, dist/ ignoré

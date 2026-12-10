@@ -228,13 +228,14 @@ ${steps('Signaler un problème : Réglages > À propos > « Copier les informati
 
   { id: 'mises-a-jour', title: 'Mises à jour', html: `
 <p>Orical PDF recherche une nouvelle version <b>une fois par jour au plus</b>, environ 10 secondes après son ouverture (jamais pendant une impression) :
-une seule requête HTTPS vers <code>orical.app</code>, qui renvoie le numéro de la dernière version. Aucune donnée personnelle, aucun document, aucun
+une seule requête HTTPS vers <code>orical.app</code>, qui renvoie le numéro de la dernière version et l'adresse de sa page de téléchargement. Aucune donnée personnelle, aucun document, aucun
 identifiant n'est envoyé ; comme pour tout site web, le serveur voit l'adresse IP de la connexion.</p>
-${steps('Une version plus récente existe : un bandeau s\'affiche en bas à droite (« Orical PDF x.y.z est disponible »), avec les nouveautés dans « Détails ».',
-    '« Télécharger » ouvre la page de téléchargement dans votre navigateur ; installez ensuite la nouvelle version par-dessus l\'ancienne. Rien n\'est installé automatiquement.',
+${steps('Une version plus récente existe : un bandeau s\'affiche en bas à droite (« Orical PDF x.y.z est disponible »).',
+    '« Télécharger » ouvre dans votre navigateur le téléchargement sur github.com : l\'installeur, ou la version portable si vous utilisez la version portable. Installez ensuite la nouvelle version (voir « Avertissement de Windows à l\'installation »). Rien n\'est installé automatiquement.',
+    '« Voir les nouveautés » ouvre la page de la version (liste des changements) dans votre navigateur.',
     '« Plus tard » masque le bandeau jusqu\'au prochain lancement ; « Ignorer cette version » ne la propose plus (une version suivante le sera).',
     'Réglages > Mises à jour : décocher « Rechercher automatiquement… » pour ne plus rien demander au réseau ; « Rechercher maintenant » pour une recherche immédiate.')}
-${traps('Vérifiez le fichier téléchargé : l\'empreinte SHA-256 affichée dans « Détails » doit être celle donnée par Get-FileHash (voir « Avertissement de Windows à l\'installation »).',
+${traps('Vérifiez le fichier téléchargé : « Empreintes SHA-256 » ouvre le fichier SHA256SUMS.txt de la version ; l\'empreinte du fichier doit être celle donnée par Get-FileHash (voir « Avertissement de Windows à l\'installation »).',
     'En entreprise, l\'administrateur peut désactiver la recherche pour tous (stratégie DisableUpdateCheck) : la case est alors grisée, avec la mention « Désactivée par votre administrateur ».')}` },
 
   { id: 'windows', title: 'Lecteur PDF de Windows', html: `<p>Réglages > <b>Intégration à Windows</b>.</p><ul>

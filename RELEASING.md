@@ -142,22 +142,41 @@ de `dist/RELEASE-NOTES-x.y.z.md`, joindre les trois fichiers, « Save draft », 
 - Télécharger l'installeur depuis la Release et vérifier son empreinte (`Get-FileHash … -Algorithm SHA256`) contre `SHA256SUMS.txt`.
 - Prévenir les collègues avec le lien de la Release et la marche à suivre ci-dessous.
 
-## 9. Annoncer la version à la recherche de mise à jour (dist/latest.json)
+## 9. Annoncer la version à la recherche de mise à jour (latest.json)
 
 Depuis la 1.4.0, l'application lit au plus une fois par jour `https://orical.app/orical-pdf/latest.json` (processus principal, désactivable).
+Depuis la 1.6.x, ce fichier est **généré automatiquement par le site depuis la dernière Release GitHub publiée** ; l'application lit
+ce format (`src/update-check.js`, `parse`) :
 
 ```
-npm run latest-json
+{
+  "name": "Orical PDF",
+  "version": "x.y.z",
+  "date": "AAAA-MM-JJ",
+  "release": "https://github.com/<propriétaire>/OricalPDF/releases/tag/vx.y.z",
+  "setup": "https://github.com/<propriétaire>/OricalPDF/releases/download/vx.y.z/OricalPDF-Setup-x.y.z.exe",
+  "portable": "https://github.com/<propriétaire>/OricalPDF/releases/download/vx.y.z/OricalPDF-Portable-x.y.z.exe",
+  "sha256": "https://github.com/<propriétaire>/OricalPDF/releases/download/vx.y.z/SHA256SUMS.txt"
+}
 ```
 
-- Écrit `dist/latest.json` (schéma 1 : version de package.json, date du jour, page `https://orical.app/orical-pdf/`, SHA-256 de
-  `dist/OricalPDF-Setup-x.y.z.exe`, 8 premières lignes de la section du CHANGELOG), validé par le même `UpdateCheck.parse` que l'application.
-  Refus (code 2) si l'installeur manque ou si le fichier serait refusé par l'application. L'empreinte doit être celle de l'installeur publié.
-- Ordre OBLIGATOIRE : 1) Release publiée et installeur téléchargeable ; 2) page de téléchargement du site mise à jour ; 3) SEULEMENT ALORS,
-  transmettre `dist/latest.json` à la personne qui publie le site (à placer à `https://orical.app/orical-pdf/latest.json`).
-  Ne JAMAIS publier latest.json avant que l'installeur soit réellement téléchargeable (les postes afficheraient un lien mort).
+- `"name"` facultatif (sinon exactement « Orical PDF ») ; `"release"` et `"setup"` obligatoires ; `"portable"` et `"sha256"` facultatifs.
+  Chaque adresse : https, hôte exactement `github.com`, ni port, ni identifiants, ni `?`, ni `#` ; tag `v<version>` et noms de fichiers
+  de la MÊME version ; MÊME propriétaire pour les quatre adresses. Tout écart = fichier refusé (aucun bandeau). Champs inconnus ignorés.
+- L'application ne télécharge RIEN depuis GitHub : « Télécharger » (installeur, ou version portable pour la version portable),
+  « Voir les nouveautés » (page de la Release) et « Empreintes SHA-256 » ouvrent ces adresses dans le navigateur.
+- Ordre OBLIGATOIRE : 1) Release publiée (pas un brouillon) avec Setup, Portable et SHA256SUMS.txt téléchargeables ; 2) SEULEMENT ALORS,
+  latest.json mis à jour par le site. Ne JAMAIS publier latest.json avant que l'installeur soit réellement téléchargeable (les postes
+  afficheraient un lien mort). Les noms de fichiers joints à la Release doivent rester `OricalPDF-Setup-x.y.z.exe`,
+  `OricalPDF-Portable-x.y.z.exe` et `SHA256SUMS.txt` (sinon le fichier est refusé par l'application).
+- Secours et tests locaux : `npm run latest-json` (ou `npm run latest-json -- --owner <compte>`) écrit `dist/latest.json` dans ce même
+  format (version de package.json, date du jour ; `"portable"` / `"sha256"` seulement si les fichiers sont dans `dist/`), validé par le
+  même `UpdateCheck.parse` que l'application. Propriétaire lu par `gh repo view --json nameWithOwner` ou donné en argument, jamais écrit
+  dans le dépôt. Refus (code 2) si l'installeur manque, si le propriétaire est introuvable ou si le fichier serait refusé.
 - Retirer une version (problème découvert après publication) : republier l'ancien latest.json (celui de la version précédente) ; les postes
   déjà à jour ne sont pas rétrogradés (seule une version STRICTEMENT plus récente est proposée).
+- Versions 1.4.0 à 1.6.0 : elles ne lisent que l'ancien « schéma 1 » (`schema`, `url`, empreinte hexadécimale) et refusent ce format
+  (échec silencieux) : elles ne signalent pas les nouvelles versions ; prévenir leurs utilisateurs par un autre moyen.
 - Aucun binaire ni latest.json dans git (dist/ est ignoré).
 
 ## Checklist de la première publication (dépôt rendu public)

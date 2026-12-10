@@ -28,7 +28,7 @@ contextBridge.exposeInMainWorld('oricalpdf', {
   updateState: () => ipcRenderer.invoke('update:state'),
   updateCheck: () => ipcRenderer.invoke('update:check'),
   updateSet: (patch) => ipcRenderer.invoke('update:set', patch),
-  updateOpen: () => ipcRenderer.invoke('update:open'),
+  updateOpen: (kind) => ipcRenderer.invoke('update:open', kind), // 'download' | 'release' | 'sha256' ; adresse choisie et validée par le processus principal
   onUpdateAvailable: (cb) => ipcRenderer.on('update:available', (_e, info) => cb(info)),
   defaultApps: () => ipcRenderer.invoke('app:default-apps'),
   setDirty: (v) => ipcRenderer.send('doc:dirty', v),

@@ -1,6 +1,6 @@
 # Politique de confidentialité — Orical PDF
 
-Version du 24 novembre 2026. Éditeur : Orical.
+Version du 10 décembre 2026. Éditeur : Orical.
 
 ## En résumé
 
@@ -17,10 +17,13 @@ automatique, ni publicité. Seule connexion réseau, désactivable : la recherch
 - **Pas de rapport de plantage** : aucun n'est inclus.
 - **Recherche de mise à jour** (seule connexion réseau) : au plus une fois par jour, environ 10 secondes après l'ouverture, ou quand vous
   cliquez sur « Rechercher maintenant », le programme principal (jamais les fenêtres) envoie UNE requête HTTPS GET à l'adresse fixe
-  `https://orical.app/orical-pdf/latest.json` pour lire le numéro de la dernière version. La requête ne contient aucune donnée
+  `https://orical.app/orical-pdf/latest.json` pour lire le numéro de la dernière version et les adresses de sa page de
+  téléchargement. La requête ne contient aucune donnée
   personnelle, aucun document, aucun identifiant, ni la version installée (agent utilisateur générique, sans cookie). Comme pour tout
   site web, le serveur voit techniquement l'adresse IP de la connexion (et l'heure de la requête). Rien n'est installé automatiquement :
-  « Télécharger » ouvre la page de téléchargement dans votre navigateur. Désactivation : Réglages > Mises à jour (case « Rechercher
+  « Télécharger », « Voir les nouveautés » et « Empreintes SHA-256 » ouvrent dans votre navigateur la page de la version sur
+  `github.com` (le logiciel lui-même ne contacte que `orical.app` ; ce que voit GitHub relève de votre navigateur et de la
+  politique de GitHub). Désactivation : Réglages > Mises à jour (case « Rechercher
   automatiquement ») ; en entreprise, la stratégie `DisableUpdateCheck` (DWORD = 1) sous `HKLM\Software\Policies\Orical\OricalPDF`
   (ou HKCU) désactive toute recherche, automatique et manuelle.
 - **Vérification orthographique** : assurée par le correcteur intégré à Windows, sur le poste ; Orical PDF ne télécharge aucun dictionnaire.

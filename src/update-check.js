@@ -1,9 +1,15 @@
 // Recherche de mise à jour : logique PURE (ni DOM, ni Electron, ni réseau). Le seul accès réseau de l'application est fait par le processus
 // principal (update-main.js) : une requête HTTPS GET vers l'adresse fixe URL, au plus une fois par jour, désactivable (réglage ou stratégie).
-// Fichier attendu (schéma 1, publié APRÈS chaque Release, voir RELEASING.md et scripts/make-latest-json.js) :
-//   {"schema":1,"version":"x.y.z","date":"AAAA-MM-JJ","url":"https://orical.app/...","sha256":"64 hex","notes":["..."]}
-// Tout écart est refusé (taille, JSON, schéma, version, date, adresse, empreinte, notes non textuelles) ; champs inconnus ignorés ; notes
-// nettoyées (caractères de contrôle et de mise en forme bidirectionnelle retirés) et tronquées (20 lignes, 200 caractères).
+// Fichier attendu (format RÉEL, généré automatiquement par le site depuis la dernière Release GitHub publiée ; voir RELEASING.md § 9) :
+//   {"name":"Orical PDF","version":"x.y.z","date":"AAAA-MM-JJ",
+//    "release":"https://github.com/<propriétaire>/OricalPDF/releases/tag/vx.y.z",
+//    "setup":"https://github.com/<propriétaire>/OricalPDF/releases/download/vx.y.z/OricalPDF-Setup-x.y.z.exe",
+//    "portable":"…/releases/download/vx.y.z/OricalPDF-Portable-x.y.z.exe", "sha256":"…/releases/download/vx.y.z/SHA256SUMS.txt"}
+// "name" facultatif (sinon exactement « Orical PDF ») ; "release" et "setup" obligatoires ; "portable" et "sha256" facultatifs ; les adresses
+// GitHub sont seulement OUVERTES dans le navigateur (jamais téléchargées par l'application) et doivent correspondre EXACTEMENT à la version
+// annoncée et au même propriétaire (safeReleaseUrl). "notes" facultatif (absent du fichier réel) : nettoyé (caractères de contrôle et de
+// mise en forme bidirectionnelle retirés) et tronqué (20 lignes, 200 caractères). Tout écart est refusé ; champs inconnus ignorés.
+// L'ancien « schéma 1 » (schema, url orical.app, sha256 en hexadécimal) n'est plus lu (plus rien ne le produit ni ne le consomme).
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.UpdateCheck = factory();
@@ -19,7 +25,16 @@
   const DAY = 24 * 3600 * 1000;
   const VERSION = /^(\d{1,6})\.(\d{1,6})\.(\d{1,6})$/;
   const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-  const SHA = /^[0-9a-f]{64}$/i;
+  const PRODUCT = 'Orical PDF';
+  const REPO = 'OricalPDF';
+  const OWNER = '[A-Za-z0-9-]{1,39}'; // syntaxe d'un compte GitHub ; le vrai propriétaire n'est écrit nulle part dans le code
+  // adresse attendue pour chaque champ (après https://github.com/<propriétaire>/OricalPDF/releases/) ; « V » = version, points échappés
+  const KINDS = {
+    release: (V) => `tag/v${V}`,
+    setup: (V) => `download/v${V}/OricalPDF-Setup-${V}\\.exe`,
+    portable: (V) => `download/v${V}/OricalPDF-Portable-${V}\\.exe`,
+    sha256: (V) => `download/v${V}/SHA256SUMS\\.txt`,
+  };
   // contrôle C0 / DEL / C1, et marques de direction (U+200E/F, U+202A-202E, U+2066-2069) : jamais affichés
   const STRIP = /[\u0000-\u001f\u007f-\u009f‎‏‪-‮⁦-⁩]/g;
 
@@ -57,6 +72,28 @@
     return p.href;
   }
 
+  // Adresse d'une Release GitHub : https, hôte exactement github.com, ni port, ni identifiants, ni « ? », ni « # », ni espace / caractère de
+  // contrôle / barre oblique inverse, forme déjà normalisée (aucun « .. », aucun encodage « % », casse de l'hôte) ; chemin EXACT
+  // /<propriétaire>/OricalPDF/releases/… pour la version et le type (release | setup | portable | sha256).
+  // Renvoie { href, owner }, ou null.
+  function releaseParts(u, version, kind) {
+    if (typeof u !== 'string' || u.length > 2048 || !KINDS[kind] || !versionParts(version)) return null;
+    if (/[\s\u0000-\u001f\u007f-\u009f\\?#%]/.test(u) || !u.startsWith('https://github.com/')) return null;
+    let p;
+    try { p = new URL(u); } catch { return null; }
+    if (p.protocol !== 'https:' || p.hostname !== 'github.com' || p.port || p.username || p.password || p.search || p.hash || p.href !== u) return null;
+    const V = version.replace(/\./g, '\\.');
+    const m = new RegExp(`^/(${OWNER})/${REPO}/releases/${KINDS[kind](V)}$`).exec(p.pathname);
+    return m ? { href: p.href, owner: m[1] } : null;
+  }
+  // Adresse normalisée, ou null
+  function safeReleaseUrl(u, version, kind) {
+    const r = releaseParts(u, version, kind);
+    return r ? r.href : null;
+  }
+  // Ce qu'ouvre « Télécharger » : l'installeur (installée), la version portable (portable ; page de la version si elle manque)
+  const downloadKind = (info, portable) => (portable ? (info && info.portable ? 'portable' : 'release') : 'setup');
+
   function cleanNotes(notes) {
     const out = [];
     for (const n of notes) {
@@ -77,16 +114,28 @@
     let j;
     try { j = JSON.parse(text.replace(/^﻿/, '')); } catch { return fail('JSON invalide'); }
     if (!j || typeof j !== 'object' || Array.isArray(j)) return fail('objet attendu');
-    if (j.schema !== 1) return fail('schéma inconnu');
+    if (j.name !== undefined && j.name !== PRODUCT) return fail('nom de produit inattendu');
     if (!versionParts(j.version)) return fail('version invalide');
     if (!validDate(j.date)) return fail('date invalide');
-    const url = safeUrl(j.url);
-    if (!url) return fail('adresse refusée');
-    if (typeof j.sha256 !== 'string' || !SHA.test(j.sha256)) return fail('empreinte invalide');
+    const out = {};
+    let owner = null;
+    for (const [kind, label, required] of LINKS) {
+      const v = j[kind];
+      if (v === undefined || v === null) { if (required) return fail(label + ' absente'); out[kind] = null; continue; }
+      const r = releaseParts(v, j.version, kind);
+      if (!r) return fail(label + ' refusée');
+      if (owner === null) owner = r.owner;
+      else if (r.owner !== owner) return fail('propriétaire différent entre les adresses');
+      out[kind] = r.href;
+    }
     const notes = j.notes === undefined ? [] : j.notes;
     if (!Array.isArray(notes) || notes.some((n) => typeof n !== 'string')) return fail('notes invalides');
-    return { ok: true, info: { version: j.version, date: j.date, url, sha256: j.sha256.toLowerCase(), notes: cleanNotes(notes) } };
+    return { ok: true, info: { version: j.version, date: j.date, release: out.release, setup: out.setup, portable: out.portable,
+      sha256Url: out.sha256, notes: cleanNotes(notes) } };
   }
+  // [champ, libellé du refus, obligatoire]
+  const LINKS = [['release', 'adresse de la page de la version', true], ['setup', 'adresse de l\'installeur', true],
+    ['portable', 'adresse de la version portable', false], ['sha256', 'adresse des empreintes SHA-256', false]];
 
   // Une fois par jour au plus. Horloge qui recule (dernière recherche « dans le futur ») : on recherche de nouveau.
   function shouldCheck(now, lastCheck) {
@@ -104,5 +153,5 @@
     return !!m && parseInt(m[1], 16) !== 0;
   }
 
-  return { URL: URL_LATEST, PAGE, HOSTS, MAX_BYTES, MAX_NOTES, MAX_NOTE, DAY, parse, safeUrl, compareVersions, isNewer, validDate, shouldCheck, ignored, offer, policyDisabled };
+  return { URL: URL_LATEST, PAGE, HOSTS, PRODUCT, REPO, MAX_BYTES, MAX_NOTES, MAX_NOTE, DAY, parse, safeUrl, safeReleaseUrl, downloadKind, compareVersions, isNewer, validDate, shouldCheck, ignored, offer, policyDisabled };
 });

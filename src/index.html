@@ -956,12 +956,13 @@
       <div class="dialog-actions"><button id="sm-cancel" type="button" class="secondary">Annuler</button><button id="sm-ok" type="button" class="primary">Enregistrer</button></div>
     </div>
   </div>
-  <!-- Mise à jour disponible (update-ui.js) : notes affichées en TEXTE, « Télécharger » ouvre le navigateur sur l'adresse validée par le processus principal -->
+  <!-- Mise à jour disponible (update-ui.js) : notes éventuelles affichées en TEXTE ; « Télécharger », « Voir les nouveautés » et « Empreintes SHA-256 »
+       ouvrent le navigateur (github.com) sur une adresse choisie et validée par le processus principal -->
   <div id="update-banner" class="update-banner" role="status" aria-live="polite" hidden>
     <div class="update-head"><strong id="update-title"></strong><span id="update-date" class="muted small"></span>
-      <button id="update-more-btn" type="button" class="link" aria-expanded="false" aria-controls="update-more">Détails</button></div>
-    <div id="update-more" class="update-more" hidden><ul id="update-notes"></ul>
-      <p class="small">Empreinte SHA-256 de l'installeur (vérifiable avec Get-FileHash) : <code id="update-sha"></code></p></div>
+      <button id="update-more-btn" type="button" class="link" aria-expanded="false" aria-controls="update-more" hidden>Détails</button></div>
+    <div id="update-more" class="update-more" hidden><ul id="update-notes"></ul></div>
+    <div class="update-links small"><button id="update-release" type="button" class="link" title="Ouvre dans votre navigateur la page de la version sur github.com">Voir les nouveautés</button><button id="update-sha256" type="button" class="link" title="Ouvre dans votre navigateur le fichier SHA256SUMS.txt de la version (github.com), à comparer avec Get-FileHash" hidden>Empreintes SHA-256</button></div>
     <div class="update-actions"><button id="update-download" type="button" class="primary">Télécharger</button><button id="update-later" type="button" class="secondary">Plus tard</button><button id="update-ignore" type="button" class="secondary">Ignorer cette version</button></div>
   </div>
   <div id="edit-restore" class="edit-restore" role="status" aria-live="polite" hidden><span class="spinner-sm" aria-hidden="true"></span><span id="edit-restore-msg"></span><button id="edit-restore-skip" type="button" class="secondary">Ouvrir sans les annotations modifiables</button></div>

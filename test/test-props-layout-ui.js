@@ -138,11 +138,11 @@ const TOOLS = [
     }
     await c.ev(`(()=>{document.getElementById('opt-update-policy').hidden=true; document.getElementById('update-result').textContent=''; return 1})()`);
     await c.click('#settings-close'); await sleep(150);
-    // Bandeau de mise à jour (1.4.0) : version longue, notes longues dépliées, empreinte de 64 caractères sans espace
+    // Bandeau de mise à jour (1.4.0 ; format réel 2026-12) : version longue, notes longues dépliées, « Détails » et les deux liens affichés
     await c.ev(`(()=>{document.getElementById('update-title').textContent='Orical PDF 123456.123456.123456 est disponible'; document.getElementById('update-date').textContent='publiée le 31/12/2026';
       const ul=document.getElementById('update-notes'); ul.textContent=''; for (let i=0;i<20;i++){const li=document.createElement('li'); li.textContent='Note '+i+' : '+'impression_A3_paysage_sans_espace_'.repeat(5); ul.appendChild(li);}
-      document.getElementById('update-sha').textContent='0123456789abcdef'.repeat(4); document.getElementById('update-more').hidden=false; document.getElementById('update-banner').hidden=false; return 1})()`); await sleep(150);
-    await overflow('Bandeau de mise à jour (version longue, 20 notes longues dépliées, empreinte)', '#update-banner');
+      ['update-more-btn','update-release','update-sha256'].forEach((id)=>{document.getElementById(id).hidden=false;}); document.getElementById('update-more').hidden=false; document.getElementById('update-banner').hidden=false; return 1})()`); await sleep(150);
+    await overflow('Bandeau de mise à jour (version longue, 20 notes longues dépliées, liens « Voir les nouveautés » / « Empreintes SHA-256 »)', '#update-banner');
     {
       const bb = JSON.parse(await c.ev(`(()=>{const r=document.getElementById('update-banner').getBoundingClientRect(); return JSON.stringify({top:Math.round(r.top), bottom:Math.round(r.bottom), right:Math.round(r.right), vw:innerWidth, vh:innerHeight})})()`));
       check('bandeau de mise à jour : entièrement dans la fenêtre, sous la barre de titre', bb.top >= 48 && bb.bottom <= bb.vh && bb.right <= bb.vw, bb);
