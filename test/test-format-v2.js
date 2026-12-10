@@ -170,6 +170,29 @@ function extraRet(f) {
   const rd2 = await EP.read(PDFLib, re);
   check('réenregistré puis relu : mêmes cotes de travail (aucune dérive)', rd2.status === 'ok' && JSON.stringify(rd2.state.edits.map((e) => [e.points, e.orientation, e.offset, e.textAnchor || null, e.lockedText || null])) === JSON.stringify(m.map((e) => [e.points, e.orientation, e.offset, e.textAnchor || null, e.lockedText || null])), rd2.status);
 
+  console.log('5. Échelle propre des mesures (o.scale) : enregistrée, relue, réenregistrée à l\'identique');
+  {
+    let k = 1;
+    const sA = Measure.scaleFromRatio(50), sB = Measure.scaleFromRatio(10), sC = Measure.scaleFromTwoPoints(100, 1500);
+    const ed = [
+      Object.assign(Dimension.create(Measure.defaultsFor('m-dim'), [120, 500], [380, 520], 'aligned'), { page: 0, scale: sA }),
+      Object.assign(Measure.defaultsFor('m-dist'), { type: 'm-dist', page: 0, points: [[100, 300], [300, 300]], scale: sB }),
+      Object.assign(Measure.defaultsFor('m-area'), { type: 'm-area', page: 1, points: [[100, 100], [200, 100], [200, 200]], scale: sC }),
+      Object.assign(Measure.defaultsFor('m-dim'), { type: 'm-dim', page: 1, points: [[400, 100], [500, 100]], orientation: 'aligned', offset: 12 }), // suit la page
+    ].map((e) => Object.assign(e, { id: k++ }));
+    const ctx = { scales: { 0: Measure.scaleFromRatio(100), 1: Measure.scaleFromRatio(100) }, unit: 'mm', precision: 0 };
+    const vals = (list) => list.map((e) => Measure.describe(e, ctx));
+    const o5 = await PdfEdit.applyEdits(PDFLib, orig, ed, { images: {}, measure: Object.assign({ include: true, blocs: [] }, ctx), editable: { numbering: [], nextId: k } });
+    const st5 = (await rawState(o5)).json;
+    check('écrit : échelle propre de chaque mesure (cote au format du contrat, unit mm ; distance, surface), suit la page = absente', st5.edits[0].scale && st5.edits[0].scale.ratio === 50 && st5.edits[0].scale.unit === 'mm' && st5.edits[1].scale.ratio === 10 && st5.edits[2].scale.source === 'calibration' && !st5.edits[3].scale, st5.edits.map((e) => e.scale));
+    check('écrit : état valide selon le schéma', vState(st5).length === 0 && extraState(st5).length === 0, vState(st5));
+    const r5 = await EP.read(PDFLib, o5);
+    check('relu : mêmes valeurs affichées (1:50, 1:10, calibrage, page 1:100)', r5.status === 'ok' && JSON.stringify(vals(r5.state.edits)) === JSON.stringify(vals(ed)), { a: vals(ed), b: r5.state.edits && vals(r5.state.edits) });
+    const o6 = await PdfEdit.applyEdits(PDFLib, r5.base, r5.state.edits, { images: {}, measure: Object.assign({ include: true, blocs: [] }, { scales: r5.state.measure.scales, unit: 'mm', precision: 0 }), editable: { numbering: [], nextId: r5.state.nextId } });
+    const r6 = await EP.read(PDFLib, o6);
+    check('réenregistré puis relu : échelles propres identiques (aucune dérive)', r6.status === 'ok' && JSON.stringify(r6.state.edits.map((e) => e.scale ? e.scale.mmPerPt : null)) === JSON.stringify(ed.map((e) => e.scale ? e.scale.mmPerPt : null)) && JSON.stringify(vals(r6.state.edits)) === JSON.stringify(vals(ed)));
+  }
+
   console.log(`\n${passed} vérifications réussies, ${failures.length} échec(s).`);
   if (failures.length) { console.log('Échecs :', failures.join(' | ')); process.exit(1); }
 })().catch((e) => { console.log('EXCEPTION', e); process.exit(1); });

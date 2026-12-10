@@ -155,7 +155,8 @@ async function pdfTexts(file) {
     await c.click('#mc-ok'); await sleep(300);
     t = await texts();
     check('échelle 1:100 : la valeur verrouillée reste 3,53 m', t.includes('3,53 m'), t);
-    check('échelle 1:100 : la cote (100 pt) est recalculée : 3,52 ou 3,53 m', t.some((s) => /^3,5[23] m$/.test(s)), t);
+    const dimScale = () => c.ev(`import('./js/ui.js').then(m=>{const o=m.store.active.edits.find(e=>e.type==='m-dim');return o.scale?o.scale.ratio:null;})`);
+    check('échelle 1:100 : la cote (100 pt), posée à 1:50, garde son échelle : 1,76 m (o.scale 1:50)', t.includes('1,76 m') && (await dimScale()) === 50, t);
 
     // calibrage par deux points : 200 pt ↔ 10 m
     await c.click('#rpanel-measure [data-cmd=tool-m-calib]'); await sleep(150);
@@ -166,7 +167,15 @@ async function pdfTexts(file) {
     await c.click('#mc-ok'); await sleep(300);
     check('calibrage : 200 pt ↔ 10 m donne ≈ 1:141,7', (await label()).includes('≈ 1:141,7'), await label());
     t = await texts();
-    check('calibrage : la cote de 100 pt vaut maintenant 5 m (4,99 à 5,01)', t.some((s) => /^(4,9[89]|5,0[01]) m$/.test(s)), t);
+    check('calibrage : la cote garde son échelle de pose (1,76 m, o.scale 1:50)', t.includes('1,76 m') && (await dimScale()) === 50, t);
+    // panneau Propriétés > Échelle > « Suivre la page » : la cote prend le calibrage
+    const dimId = (await edits()).find((x) => x.type === 'm-dim').id;
+    await c.click('#props-toggle'); await sleep(250);
+    await c.ev(`Promise.all([import('./js/ui.js'),import('./js/annotate.js')]).then(([u,A])=>{const d=u.store.active;A.setTool(d,'select');A.selectIds(d,[${dimId}]);A.renderAll(d);})`); await sleep(250);
+    await c.ev(`(()=>{const r=[...document.querySelectorAll('#props-body .prop-row')].find(x=>x.querySelector('label').textContent==='Échelle');const s=r.querySelector('select');s.value='follow';s.dispatchEvent(new Event('change',{bubbles:true}));})()`); await sleep(250);
+    t = await texts();
+    check('« Suivre la page » : la cote de 100 pt vaut maintenant 5 m (4,99 à 5,01)', t.some((s) => /^(4,9[89]|5,0[01]) m$/.test(s)), t);
+    await c.click('#props-toggle'); await sleep(250);
 
     // ------------------------------------------------------------ 5. export CSV et PDF
     console.log('5. Export CSV et PDF');

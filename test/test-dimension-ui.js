@@ -1,6 +1,7 @@
 // Cote associative dans l'application : pose en 3 clics (toujours alignée ; touches H / V / A sans effet ; Ortho F8 pour une cote
 // horizontale ; Échap), poignées p1 / p2 / décalage / texte, double-clic = texte forcé (et retour à la valeur calculée), valeur à
-// l'échelle de la page, ancienne cote H convertie en alignée par le panneau Propriétés (Ctrl+Z). Fenêtre hors écran.
+// l'échelle de la page, ancienne cote H convertie en alignée par le panneau Propriétés (Ctrl+Z) ; échelle propre de chaque cote (figée à
+// la pose, gardée quand l'échelle de la page change, une étape d'annulation, champ « Échelle » du panneau). Fenêtre hors écran.
 // Usage : node test/test-dimension-ui.js
 const fs = require('fs');
 const os = require('os');
@@ -18,6 +19,7 @@ function check(name, cond, detail) {
 (async () => {
   const d = await PDFLib.PDFDocument.create();
   d.addPage([595, 842]);
+  d.addPage([595, 842]); // page 2 sans échelle : copier-coller d'une cote entre pages (§ 7)
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oricalpdf-dim-'));
   const file = path.join(dir, 'plan-cotes.pdf');
   fs.writeFileSync(file, await d.save());
@@ -38,7 +40,7 @@ function check(name, cond, detail) {
     const texts = () => J(`JSON.stringify([...document.querySelectorAll('.docview.active .objs text')].map(t=>t.textContent))`);
     const tmpText = () => J(`JSON.stringify([...document.querySelectorAll('.docview.active .tmp text')].map(t=>t.textContent))`);
     const near = (a, b, e) => Math.abs(a - b) < (e || 0.75);
-    const mm = (dx, dy) => Math.round(Math.hypot(dx, dy) * 20 * 25.4 / 72) + ' mm'; // longueur réelle à 1:20
+    const mm = (dx, dy, r) => Math.round(Math.hypot(dx, dy) * (r || 20) * 25.4 / 72) + ' mm'; // longueur réelle à 1:r (défaut 1:20)
     const tool = () => c.ev(`import('./js/ui.js').then(m=>m.store.active.tool)`);
     const pending = () => c.ev(`import('./js/ui.js').then(m=>!!m.store.active.runtime.mx)`);
 
@@ -58,6 +60,7 @@ function check(name, cond, detail) {
     const n1 = [-20 / Math.hypot(200, 20), 200 / Math.hypot(200, 20)]; // normale à gauche de p1 → p2
     check('décalage = distance du 3e clic à la droite p1-p2 (≈ 69,7 pt)', e && near(e.offset, 100 * n1[0] + 80 * n1[1], 1), e && e.offset);
     check('valeur affichée : longueur réelle p1 → p2 à l\'échelle de la page', (await texts()).includes(mm(200, 20)), await texts());
+    check('échelle figée à la pose : o.scale = échelle de la page (1:20, copie)', e && e.scale && e.scale.ratio === 20 && e.scale.source === 'ratio', e && e.scale);
     const A1 = await J(`import('./js/ui.js').then(m=>{const o=m.store.active.edits.find(x=>x.type==='m-dim');return JSON.stringify(window.Dimension.geometry(o));})`);
     check('ligne de cote parallèle à p1-p2', Math.abs((A1.B2[1] - A1.A2[1]) / (A1.B2[0] - A1.A2[0]) - 0.1) < 1e-6, A1);
 
@@ -156,6 +159,68 @@ function check(name, cond, detail) {
     check('Ctrl+Z : cote horizontale d\'origine rétablie en UNE étape (orientation et décalage)', undone.orientation === 'horizontal' && undone.offset === before.o.offset && (await texts()).includes(mm(200, 0)), undone);
     await c.key('y', { modifiers: 2 }); await sleep(250);
     check('Ctrl+Y : conversion rétablie', ((await dims()).find((x) => x.id === ids[0]) || {}).orientation === 'aligned');
+
+    console.log('6. Échelle propre : changement d\'échelle de la page, Ctrl+Z, champ « Échelle »');
+    D = await dims();
+    const idV = D[1].id, idO = D[2].id; // posées à 1:20 (o.scale) ; ids[0], ids[1] : ajoutées sans o.scale (document existant)
+    const one = async (i) => (await dims()).find((x) => x.id === i);
+    await c.ev(`Promise.all([import('./js/ui.js'),import('./js/annotate.js')]).then(([u,A])=>{A.selectIds(u.store.active,[]);A.renderAll(u.store.active);})`);
+    await c.click('#rtab-measure'); await sleep(150);
+    await c.click('#scale-label'); await sleep(250);
+    check('boîte Échelle : note « Les cotes déjà posées gardent leur échelle… »', await c.ev(`/Les cotes déjà posées gardent leur échelle ; pour en changer une, utilisez le panneau Propriétés\\./.test(document.getElementById('mc-note').textContent)`), await c.ev(`document.getElementById('mc-note').textContent`));
+    const undo0 = await c.ev(`import('./js/ui.js').then(m=>m.store.active.undo.length)`);
+    await c.ev(`(()=>{const s=document.getElementById('mc-preset');s.value='50';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    await c.click('#mc-ok'); await sleep(300);
+    let t = await texts();
+    check('page passée en 1:50 : cotes posées à 1:20 inchangées', t.includes(mm(50, 20)) && t.includes(mm(100, 0)), t);
+    check('anciennes cotes sans o.scale : figées à l\'ancienne échelle (1:20), valeurs inchangées', (await one(ids[0])).scale.ratio === 20 && (await one(ids[1])).scale.ratio === 20 && t.includes(mm(200, 30)) && t.includes(mm(150, 0)), { t, s: (await one(ids[0])).scale });
+    check('une seule étape d\'historique pour l\'échelle et les cotes', (await c.ev(`import('./js/ui.js').then(m=>m.store.active.undo.length)`)) === undo0 + 1);
+    await c.key('z', { modifiers: 2 }); await sleep(250);
+    check('Ctrl+Z : échelle de la page (1:20) et cotes rétablies (o.scale retiré des anciennes)', (await c.ev(`import('./js/ui.js').then(m=>m.store.active.measure.scales[0].ratio)`)) === 20 && !(await one(ids[0])).scale && !(await one(ids[1])).scale);
+    await c.key('y', { modifiers: 2 }); await sleep(250);
+    check('Ctrl+Y : 1:50 et cotes figées', (await c.ev(`import('./js/ui.js').then(m=>m.store.active.measure.scales[0].ratio)`)) === 50 && (await one(ids[0])).scale.ratio === 20);
+
+    const scRow = () => J(`JSON.stringify((()=>{const r=[...document.querySelectorAll('#props-body .prop-row')].find(x=>(x.querySelector('label')||{}).textContent==='Échelle');if(!r)return null;const s=r.querySelector('select');return {value:s.value,options:[...s.options].map(o=>[o.value,o.textContent])};})())`);
+    const setScale = (v) => c.ev(`(()=>{const r=[...document.querySelectorAll('#props-body .prop-row')].find(x=>x.querySelector('label').textContent==='Échelle');const s=r.querySelector('select');s.value='${v}';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    await sel(idV);
+    let sr = await scRow();
+    check('champ Échelle : 1:20 affiché, « Suivre la page (1:50) », préréglages, « Autre… »', sr && sr.value === 'r20' && sr.options[0][1] === 'Suivre la page (1:50)' && sr.options.some((o) => o[1] === '1:100') && sr.options[sr.options.length - 1][1] === 'Autre…', sr);
+    await setScale('r10'); await sleep(250);
+    check('champ Échelle : 1:10 → o.scale 1:10, valeur divisée par 2', (await one(idV)).scale.ratio === 10 && (await texts()).includes(mm(50, 20, 10)), await texts());
+    await c.ev(`Promise.all([import('./js/ui.js'),import('./js/annotate.js')]).then(([u,A])=>{A.selectIds(u.store.active,[${idV},${idO}]);A.renderAll(u.store.active);})`); await sleep(250);
+    const undo1 = await c.ev(`import('./js/ui.js').then(m=>m.store.active.undo.length)`);
+    await setScale('follow'); await sleep(250);
+    t = await texts();
+    check('sélection multiple, « Suivre la page » : o.scale retiré des 2 cotes, valeurs à 1:50, une étape', !(await one(idV)).scale && !(await one(idO)).scale && t.includes(mm(50, 20, 50)) && t.includes(mm(100, 0, 50)) && (await c.ev(`import('./js/ui.js').then(m=>m.store.active.undo.length)`)) === undo1 + 1, t);
+    await c.ev('document.activeElement && document.activeElement.blur()');
+    await c.key('z', { modifiers: 2 }); await sleep(250);
+    check('Ctrl+Z : les 2 échelles propres rétablies (1:10 et 1:20)', (await one(idV)).scale.ratio === 10 && (await one(idO)).scale.ratio === 20);
+    await sel(idV);
+    await setScale('custom'); await sleep(300);
+    check('« Autre… » : boîte « Échelle de la mesure »', await c.ev(`!document.getElementById('pgdlg').hidden && document.getElementById('pgdlg-title').textContent==='Échelle de la mesure'`));
+    await c.ev(`(()=>{const i=document.getElementById('pgf-n');i.value='75';i.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    await c.click('#pgdlg-ok'); await sleep(300);
+    sr = await scRow();
+    check('« Autre… » 1:75 : o.scale 1:75, affiché « 1:75 » dans le champ, texte forcé intact ailleurs', (await one(idV)).scale.ratio === 75 && sr && sr.value === 'own' && sr.options.some((o) => o[0] === 'own' && o[1] === '1:75') && (await texts()).includes(mm(50, 20, 75)) && (await texts()).includes('env. 2100'), { sr, t: await texts() });
+
+    console.log('7. Échelle propre gardée par Ctrl+D et par le copier-coller vers une autre page');
+    await c.ev('document.activeElement && document.activeElement.blur()');
+    const n0 = (await dims()).length;
+    await c.key('d', { modifiers: 2 }); await sleep(250);
+    let all = await dims();
+    const dup = all[all.length - 1];
+    check('Ctrl+D : copie avec la même échelle propre (1:75)', all.length === n0 + 1 && dup.id !== idV && dup.scale && dup.scale.ratio === 75, dup);
+    await sel(idV);
+    await c.ev('document.activeElement && document.activeElement.blur()');
+    await c.key('c', { modifiers: 2 }); await sleep(150);
+    await c.ev(`Promise.all([import('./js/ui.js'),import('./js/viewer.js')]).then(([u,V])=>{V.goToPage(u.store.active,1);})`); await sleep(500);
+    check('page 2 affichée (doc.page = 1)', (await c.ev(`import('./js/ui.js').then(m=>m.store.active.page)`)) === 1);
+    await c.key('v', { modifiers: 2 }); await sleep(300);
+    all = await dims();
+    const pasted = all[all.length - 1];
+    const t2 = await J(`JSON.stringify([...document.querySelectorAll('.docview.active .page:nth-child(2) .objs text')].map(t=>t.textContent))`);
+    check('collé sur la page 2 (sans échelle) : échelle propre 1:75 gardée, même valeur', pasted.page === 1 && pasted.scale && pasted.scale.ratio === 75 && t2.includes(mm(50, 20, 75)), { pasted, t2 });
+    check('aucune erreur JavaScript', c.logs.length === 0, c.logs);
   } catch (err) {
     failures.push('exception : ' + err.message);
     console.log('EXCEPTION', err);

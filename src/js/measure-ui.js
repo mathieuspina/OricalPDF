@@ -2,6 +2,8 @@
 // panneau « Mesures » (tableau, tri, filtre, totaux), export CSV. Les calculs et le dessin sont dans src/measure.js ;
 // l'aimantation dans src/snap-geometry.js. Les outils s'enregistrent auprès d'annotate.js (registerTool).
 // Cote : toujours posée ALIGNÉE (3 clics) ; horizontale / verticale = Ortho (F8). Aucune touche propre à l'outil (H / V / A retirées).
+// Échelle : chaque mesure à longueur garde l'échelle avec laquelle elle a été posée (o.scale, Measure.scaleAtPose) ; changer l'échelle
+// d'une page ou d'un bloc fige d'abord les mesures qui la suivaient (Measure.applyScaleChange), en UNE étape d'historique.
 import { $, api, bus, store, toast } from './ui.js';
 import * as V from './viewer.js';
 import * as A from './annotate.js';
@@ -85,6 +87,17 @@ function addHole(doc, pageIdx, pts) {
   A.changed(doc);
 }
 
+// Règle A : à la pose, l'échelle effective (bloc qui contiendra l'objet, sinon page) est copiée dans o.scale ; sans échelle, rien
+// (mesure « * », elle suivra la future échelle). Une échelle restée dans les réglages de l'outil (panneau Propriétés) ne compte pas.
+function poseScale(doc, o) {
+  delete o.scale;
+  if (!Measure.SCALED.includes(o.type)) return;
+  let b = null;
+  if (!o.blocId && doc.blocs && doc.blocs.length) { try { const p = window.Blocs.anchorOf(o, A.measure); b = p && window.Blocs.at(doc.blocs, o.page, p); } catch { b = null; } }
+  const s = Measure.scaleAtPose(b ? Object.assign({}, o, { blocId: b.id }) : o, A.measureCtx(doc));
+  if (s) o.scale = s;
+}
+
 function finish(doc) {
   const s = state(doc);
   if (!s) return false;
@@ -96,6 +109,7 @@ function finish(doc) {
   if (s.type === 'm-calib') { openScale(doc, dist(s.points[0], s.points[1]), s.rec.index, { points: s.points }); return true; }
   if (s.type === 'm-hole') { addHole(doc, s.rec.index, s.points); return true; }
   const o = s.type === 'm-dim' ? dimObject(s, s.points) : Object.assign(clone(A.defaultsOf(s.type)), { type: s.type, page: s.rec.index, points: s.points });
+  poseScale(doc, o);
   A.afterCreate(doc, DocModel.addEdit(doc, o));
   A.changed(doc);
   return true;
@@ -189,7 +203,7 @@ export function openScale(doc, pickedPt, pageIdx, o) {
   $('mc-len').value = '';
   $('mc-picked').textContent = dlg.picked ? `${Measure.fmtNum(dlg.picked * Measure.MM_PER_PT, 1)} mm sur le papier` : 'aucune : utilisez « Tracer deux points… »';
   $('mcdlg-title').textContent = target() ? `Échelle du bloc ${target().id}` : `Échelle de la page ${page + 1}`;
-  $('mc-note').textContent = `Échelle actuelle : ${Measure.scaleLabel(sc)}. Une échelle fausse fausse toutes les mesures de la page.`;
+  $('mc-note').textContent = `Échelle actuelle : ${Measure.scaleLabel(sc)}. Les cotes déjà posées gardent leur échelle ; pour en changer une, utilisez le panneau Propriétés.`;
   $('mc-clear').disabled = !sc;
   setMode(dlg.mode);
   $('mcdlg').hidden = false;
@@ -198,21 +212,13 @@ export function openScale(doc, pickedPt, pageIdx, o) {
 
 function closeScale() { $('mcdlg').hidden = true; dlg = null; }
 
+// Règles B, C, D : échelle d'un bloc ou de page(s) (« Toutes les pages », suppression comprise) ; les mesures qui suivaient l'ancienne
+// échelle la gardent (o.scale) ; échelle et mesures en UNE étape d'historique.
 function applyScale(scale) { // scale null : supprime
   const { doc, page } = dlg;
   const tb = dlg.target && dlg.target();
-  if (tb) { // échelle d'un bloc
-    DocModel.setBlocs(doc, (list) => list.map((b) => { if (b.id !== tb.id) return b; const x = Object.assign({}, b); if (scale) x.scale = scale; else delete x.scale; return x; }));
-    closeScale();
-    A.changed(doc);
-    return;
-  }
-  const pages = $('mc-all').checked ? Array.from({ length: V.pageCount(doc) }, (_, i) => i) : [page];
-  DocModel.setMeasure(doc, (m) => {
-    const scales = Object.assign({}, m.scales);
-    for (const p of pages) { if (scale) scales[p] = scale; else delete scales[p]; }
-    return { scales };
-  });
+  const target = tb ? { blocId: tb.id } : { pages: $('mc-all').checked ? Array.from({ length: V.pageCount(doc) }, (_, i) => i) : [page] };
+  DocModel.commit(doc, (d) => { Measure.applyScaleChange(d, target, scale); });
   closeScale();
   A.changed(doc);
 }

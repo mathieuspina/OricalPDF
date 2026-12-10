@@ -99,4 +99,79 @@ assert(pc.some((p) => p.kind === 'text' && /Ø 35,3 mm \* · R 17,6 mm \*|Ø/.te
 const back = prim({ type: 'm-dist', page: 0, points: [[100, 0], [0, 0]] }, ctx50).find((p) => p.kind === 'text');
 assert(back.rot > -90 && back.rot <= 90, 'texte lisible (angle ' + back.rot + ')');
 
+// --- échelle propre de chaque mesure (plan à plusieurs échelles) : A pose, B page, C bloc, D une étape d'historique
+{
+  const DocModel = require('../src/doc-model.js');
+  const s100 = M.scaleFromRatio(100), s10 = M.scaleFromRatio(10), s20 = M.scaleFromRatio(20);
+  const ctx = { scales: { 0: s50 }, unit: 'm', precision: 2, blocs: [{ id: 'D1', page: 0, bbox: [0, 0, 100, 100], scale: s10 }] };
+  // A : la pose copie l'échelle effective (page, sinon bloc) ; sans échelle : rien ; jamais pour l'angle ; copie, pas référence
+  const posed = M.scaleAtPose({ type: 'm-dim', page: 0, points: [[0, 0], [pt100mm, 0]] }, ctx);
+  assert.deepStrictEqual(posed, s50, 'A : cote posée sur une page 1:50 → o.scale = 1:50');
+  assert(posed !== s50, 'A : copie de l\'échelle (pas la même référence)');
+  assert.deepStrictEqual(M.scaleAtPose({ type: 'm-area', page: 0, blocId: 'D1', points: [[0, 0], [1, 0], [1, 1]] }, ctx), s10, 'A : mesure dans un bloc à échelle → échelle du bloc');
+  assert.strictEqual(M.scaleAtPose({ type: 'm-dist', page: 1, points: [[0, 0], [1, 0]] }, ctx), null, 'A : page sans échelle → rien (« * »)');
+  assert.strictEqual(M.scaleAtPose({ type: 'm-angle', page: 0, points: [[0, 0], [1, 0], [1, 1]] }, ctx), null, 'A : angle jamais figé');
+  assert.deepStrictEqual(M.scaleAtPose({ type: 'm-dist', page: 0, scale: s100, points: [[0, 0], [1, 0]] }, ctx), s50, 'A : une échelle restée dans les réglages de l\'outil ne compte pas');
+
+  // B / D : page 1:50 → 1:100 dans UNE étape (DocModel.commit) ; Ctrl+Z rétablit échelle et mesures
+  const doc = DocModel.createDoc({});
+  doc.measure.scales = { 0: s50 }; doc.measure.unit = 'm';
+  doc.blocs = [{ id: 'D1', page: 0, bbox: [500, 500, 600, 600], scale: s10 }, { id: 'D2', page: 0, bbox: [700, 700, 800, 800] }];
+  const line = (extra) => Object.assign({ type: 'm-dim', page: 0, points: [[0, 0], [pt100mm, 0]], offset: 10 }, extra);
+  const idPosed = DocModel.addEdit(doc, line({ scale: M.scaleAtPose(line(), doc.measure) })); // posée à 1:50 (règle A)
+  const idOld = DocModel.addEdit(doc, line({ type: 'm-dist' })); // ancienne mesure sans o.scale (document existant)
+  const idStar = DocModel.addEdit(doc, line({ page: 1 })); // page 1 sans échelle : « * »
+  const idBloc = DocModel.addEdit(doc, line({ blocId: 'D1' })); // dans un bloc à échelle
+  const idBloc0 = DocModel.addEdit(doc, line({ blocId: 'D2', type: 'm-poly' })); // dans un bloc SANS échelle : suit la page
+  const idAngle = DocModel.addEdit(doc, { type: 'm-angle', page: 0, points: [[0, 0], [1, 0], [1, 1]] });
+  const idLocked = DocModel.addEdit(doc, line({ textOverride: 'env. 5 m', lockedText: 'env. 5 m' }));
+  const val = (id) => M.describe(DocModel.getEdit(doc, id), Object.assign({}, doc.measure, { blocs: doc.blocs }));
+  assert.strictEqual(val(idPosed), '5,00 m'); assert.strictEqual(val(idOld), '5,00 m'); assert.strictEqual(val(idStar), '0,10 m *');
+  const undoBefore = doc.undo.length;
+  let n = 0;
+  DocModel.commit(doc, (d) => { n = M.applyScaleChange(d, { pages: [0, 1] }, s100); }); // « toutes les pages »
+  assert.strictEqual(doc.undo.length, undoBefore + 1, 'D : une seule étape d\'historique');
+  assert.strictEqual(val(idPosed), '5,00 m', 'B : cote posée à 1:50 → toujours 5,00 m après passage de la page en 1:100');
+  assert.strictEqual(val(idOld), '5,00 m', 'B : ancienne mesure sans o.scale → figée à l\'ancienne échelle (5,00 m)');
+  assert.deepStrictEqual(DocModel.getEdit(doc, idOld).scale, s50, 'B : o.scale = ancienne échelle de la page');
+  assert.strictEqual(val(idStar), '10,00 m', 'B : mesure « * » (page sans échelle) → prend 1:100');
+  assert(!DocModel.getEdit(doc, idStar).scale, 'B : mesure « * » non figée');
+  assert(!DocModel.getEdit(doc, idBloc).scale && val(idBloc) === '1,00 m', 'B : mesure d\'un bloc à échelle : ni figée ni changée (1:10)');
+  assert.deepStrictEqual(DocModel.getEdit(doc, idBloc0).scale, s50, 'B : mesure d\'un bloc sans échelle : figée à l\'échelle de la page');
+  assert(!DocModel.getEdit(doc, idAngle).scale, 'B : angle jamais figé');
+  assert.strictEqual(DocModel.getEdit(doc, idLocked).textOverride, 'env. 5 m', 'G : texte forcé inchangé');
+  assert.strictEqual(n, 3, 'B : 3 mesures figées (ancienne, bloc sans échelle, texte forcé)');
+  assert.deepStrictEqual(doc.measure.scales, { 0: s100, 1: s100 }, 'B : nouvelle échelle écrite sur les deux pages');
+  DocModel.undo(doc);
+  assert.deepStrictEqual(doc.measure.scales, { 0: s50 }, 'D : Ctrl+Z rétablit l\'échelle des pages');
+  assert(!DocModel.getEdit(doc, idOld).scale && !DocModel.getEdit(doc, idBloc0).scale, 'D : Ctrl+Z rétablit les mesures (o.scale retiré)');
+  DocModel.redo(doc);
+  assert.deepStrictEqual(DocModel.getEdit(doc, idOld).scale, s50, 'D : Ctrl+Y refait le tout');
+  // B : suppression de l'échelle de la page : les mesures qui la suivaient la gardent
+  const idNew = DocModel.addEdit(doc, line({ type: 'm-circle', points: [[50, 0], [0, 50], [-50, 0]] }));
+  DocModel.commit(doc, (d) => { M.applyScaleChange(d, { pages: [0] }, null); });
+  assert.deepStrictEqual(DocModel.getEdit(doc, idNew).scale, s100, 'B : suppression de l\'échelle → mesure figée à 1:100');
+  assert(!(0 in doc.measure.scales), 'B : échelle de la page supprimée');
+  // B : même échelle réappliquée → rien de figé
+  DocModel.commit(doc, (d) => { M.applyScaleChange(d, { pages: [1] }, s100); });
+  assert(!DocModel.getEdit(doc, idStar).scale, 'B : échelle identique → mesure non figée');
+
+  // C : bloc 1:10 → 1:20 : ses mesures gardent 1:10 ; bloc sans échelle → ses mesures prennent la nouvelle ; une étape
+  const u2 = doc.undo.length;
+  DocModel.commit(doc, (d) => { M.applyScaleChange(d, { blocId: 'D1' }, s20); });
+  assert.deepStrictEqual(DocModel.getEdit(doc, idBloc).scale, s10, 'C : mesure du bloc figée à l\'ancienne échelle du bloc');
+  assert.strictEqual(val(idBloc), '1,00 m', 'C : valeur inchangée (1:10)');
+  assert.deepStrictEqual(doc.blocs[0].scale, s20, 'C : nouvelle échelle du bloc');
+  assert.strictEqual(doc.undo.length, u2 + 1, 'C : une seule étape');
+  DocModel.undo(doc);
+  assert(!DocModel.getEdit(doc, idBloc).scale && doc.blocs[0].scale.ratio === 10, 'C : Ctrl+Z rétablit bloc et mesure');
+  const fresh = DocModel.addEdit(doc, line({ blocId: 'D2', type: 'm-dist', page: 0 })); // bloc sans échelle, page sans échelle (supprimée) : « * »
+  DocModel.commit(doc, (d) => { M.applyScaleChange(d, { blocId: 'D2' }, s20); });
+  assert(!DocModel.getEdit(doc, fresh).scale && val(fresh) === '2,00 m', 'C : bloc qui n\'avait pas d\'échelle : ses mesures prennent la nouvelle');
+  // C : la mise à l'échelle géométrique d'un bloc (blocs.js) ajuste toujours o.scale (inchangé)
+  const Blocs = require('../src/blocs.js');
+  const t = Blocs.transformEdit(Object.assign(line({ scale: s50 }), { id: 99 }), Blocs.scaleAbout(2, [0, 0]), 2);
+  assert(Math.abs(t.scale.mmPerPt - s50.mmPerPt / 2) < 1e-12, 'C : homothétie de bloc ×2 → mm/pt divisé par 2 (comportement gardé)');
+}
+
 console.log('OK : mesures (échelle, unités, surface, angle, cercle, CSV, primitives).');

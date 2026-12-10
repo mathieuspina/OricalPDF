@@ -42,6 +42,21 @@ commits), puis ATTENDRE le « go » de l'utilisateur. Ne jamais prétendre avoir
 - Rapports courts : sans répéter ce qui n'a pas changé ; « Ce que je n'ai PAS pu tester » et la checklist manuelle restent complètes.
 
 ## État du projet
+NON PUBLIÉ (après 1.6.0, sur main ; CHANGELOG « Non publié ») : (1) bca201c COTE TOUJOURS ALIGNÉE : measure-ui crée 'aligned' (plus de seuil
+15° ni de touches H / V / A ; horizontale / verticale = Ortho F8) ; dimension-ui : champ Orientation seulement pour une ancienne cote H / V
+(« … (ancienne) » / « Alignée » = conversion, propPatch, ligne de cote gardée au même endroit, une étape ; pas de retour) ; dimension.js lit
+toujours les 3 orientations (THRESHOLD / orientationOf / screenOrientation réservés). (2) ÉCHELLE PROPRE DES MESURES (m-dist, m-poly, m-area,
+m-dim, m-circle ; pas m-angle) : o.scale figée à la pose (Measure.scaleAtPose : bloc qui contiendra l'objet, sinon page ; rien sans échelle =
+« * ») ; boîte Échelle (page, « Toutes les pages », suppression, calibrage, bloc) → DocModel.commit + Measure.applyScaleChange = UNE étape :
+mesures qui suivaient la page (ni o.scale ni bloc à échelle) figées à l'ancienne échelle de page (freezeForPages) ; bloc : figées seulement si le
+bloc AVAIT une échelle (freezeForBloc ; bloc sans échelle → ses mesures prennent la nouvelle) ; « * » prend la nouvelle. Champ « Échelle » du
+panneau Propriétés (src/js/measure-scale-ui.js, rubrique Mesure ; « Suivre la page / le bloc », préréglages, « Autre… », sélection multiple
+en une étape ; masqué sur les réglages de l'outil) ; props.js : f.options peut être une fonction de l'objet, f.set = réglage propre au champ.
+Limites : mesure posée dans un bloc sans échelle = échelle de page figée (ne suit pas une échelle donnée ensuite au bloc) ; ratio d'une
+échelle propre périmé après homothétie de bloc (blocs.js n'ajuste que mm/pt ; le champ calcule son libellé depuis mm/pt). NON testés :
+impression réelle, réouverture d'un vrai PDF modifiable dans l'application, export des retouches depuis l'interface, suite complète, build.
+POSTE (2026-12-10) : node_modules absent au départ (`NODE_OPTIONS=--use-system-ca npm ci`, aucun fichier suivi modifié) ; aucune identité
+locale → `git config --local user.name OricalPDF` + adresse masquée ; pas de fichier de motifs privés (scan avec un fichier minimal hors dépôt).
 Version : 1.6.0 (2026-12-03) : branche `orical-cotes-accroches-blocs` fusionnée en avance rapide dans main, commit « release: 1.6.0 »,
 tag v1.6.0, Release publique « Orical PDF 1.6.0 » (Setup, Portable, SHA256SUMS.txt ; tests manuels à faire APRÈS publication, correctif
 si besoin ; seule la suite rapide npm test a été relancée avant le build de publication). Contenu de la 1.6.0 : contrat Orical / ifcplans `docs/FORMAT_ECHANGE_ORICAL_IFCPLANS.md` (§ 15 = écarts d'implémentation), schémas
@@ -429,5 +444,7 @@ Pièges : tests de pointeur dans la zone visible de la page (coordonnées en poi
 | 1.3.1 B : print-layout.printOptions / standardFormat / announcedPaper, print-log, print-main (options, caps en cache, journal), print-ui (#pr-sendorient), À propos (#about-printlog) | test-print (matrice 72 cas, formats mélangés, journal), test-print-opts-ui (38), test-about-ui, test-help-ui, test-click-ui, test-props-layout-ui, test-redact-guard-ui | 1f40b50 |
 | 1.5 : numbering (bg), sidebar (état), annot (textAngle, fitHeight, underline, screenToPdfDelta), callout (couleur commune, propPatch), props (couleurs standard), tech-stamps (label ''), icône | test-numbering, test-numbering-ui, test-sidebar-state-ui (8), test-annot15-ui (31), test-shapes, test-callout (44), test-callout-ui, test-tech-stamps (51), test-tech-stamps-ui (27), test-icon (20), test-props-layout-ui (101) | 1.5 (voir git log) |
 | 1.5 : impression une tâche (print-layout dominantSheet / planSheets / singleJob, print-ui #pr-split, print-main garde-fou / journal / attente) | test-print (§ 1.5.0), test-print-ui (36), test-print-opts-ui (66), test-print-async-ui (17), test-help-ui (29) | 6921a59 |
+| cote toujours alignée : measure-ui (dimObject, plus de tool.key), dimension-ui (Orientation ancienne → alignée, propPatch), dimension.js (create = aligned) | test-dimension (47), test-dimension-ui (34), test-measure-rotate-ui (11), test-measure-ui (35), test-props-layout-ui (101), test-help-ui (29), test-ribbon (6), test-format-v2 (32) | bca201c |
+| échelle propre des mesures : measure (SCALED, scaleAtPose, freezeForPages, freezeForBloc, applyScaleChange), measure-ui (poseScale, applyScale en une étape, note), measure-scale-ui (champ Échelle), props (options fonction, f.set) | test-measure, test-format-v2 (36), test-retouches (26), test-dimension-ui (51 : pose, page 1:50, Ctrl+Z / Y, champ, Ctrl+D, copier-coller vers la page 2), test-measure-ui (36, adapté), test-blocs-ui (24), test-props-layout-ui (101), test-help-ui (29), test-measure-rotate-ui (11) | (voir git log) |
 | publication 1.4.0 (main en avance rapide, tag v1.4.0, Release Latest, SHA256SUMS, latest.json produit) | suite complète 75 / 75 sur 01ae414 ; test:packaged n°1 (séries + 2 cycles verts ; profil réel modifié par une impression RÉELLE de l'utilisateur pendant le test) et n°2 (séries vertes, profil inchangé ; cycle 1 : installeur planté 2 fois, publication décidée par l'utilisateur) ; test:update 20 / 20 ; scan arbre / historique / installeur propre ; empreintes du brouillon et des adresses publiques vérifiées | 01ae414, tag v1.4.0 |
 | publication 1.2.1 (tag, Release, SHA256SUMS) ; package-lock resynchronisé entre les deux copies, icônes lucide 1.77.0 | suite complète, test:packaged, scan complet (arbre, historique, installeur extrait) ; après resynchronisation : npm test, licences, test-help-ui, test-ribbon-layout-ui, test-ocr-ui | 6716621 ; resynchronisation (voir git log) |

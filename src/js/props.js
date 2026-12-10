@@ -61,7 +61,7 @@ function swatches(f, current, pick) {
 let seq = 0;
 function control(doc, f, val) {
   const id = `prop-${++seq}`;
-  const apply = (v) => A.setProp(doc, f.k, v, f.types);
+  const apply = (v) => (f.set ? f.set(doc, v) : A.setProp(doc, f.k, v, f.types)); // f.set : réglage propre au champ (ex. échelle d'une mesure)
   const mark = (el) => { el.dataset.fkey = f.k + (f.label || ''); return el; };
   const wrap = (...els) => { const d = document.createElement('div'); d.className = 'prop-ctl'; d.append(...els); return d; };
   const input = (type, extra) => { const i = document.createElement('input'); i.type = type; i.id = id; Object.assign(i, extra || {}); return mark(i); };
@@ -156,7 +156,8 @@ function render(doc, ctx) {
     const isText = ['text', 'font', 'bold', 'italic', 'underline', 'size', 'align', 'bgMode', 'bgColor'].includes(f.k) || (f.k === 'width' && f.kind === 'optnum');
     const group = f.group || (isText ? 'Texte' : 'Aspect');
     if (!groups.has(group)) groups.set(group, []);
-    groups.get(group).push(row(f.label, control(doc, f, valueOf(ctx, f)), f.kind === 'bool' ? 'inline' : ''));
+    const fx = typeof f.options === 'function' ? Object.assign({}, f, { options: f.options(ctx.objs.find((x) => f.types.includes(x.type))) }) : f; // choix propres à l'objet
+    groups.get(group).push(row(f.label, control(doc, fx, valueOf(ctx, fx)), f.kind === 'bool' ? 'inline' : ''));
   }
   for (const [group, rows] of groups) { const h = document.createElement('h3'); h.textContent = group; body.append(h, ...rows); }
   // Texte remplacé : police d'origine → police standard retenue (modifiable ci-dessus)

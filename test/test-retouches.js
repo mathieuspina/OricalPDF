@@ -68,6 +68,16 @@ const relock = clone(base); relock.edits[1] = Object.assign({}, dim2, { lockedTe
 const back = clone(relock); back.edits[1] = Object.assign({}, dim2, { lockedText: null });
 const un = byOp(Retouches.diff(relock, back), 'edit')[0];
 check('edit m-dim : texte forcé retiré → textOverride null', un && un.changes.textOverride === null && un.changes.lockedText === null, un);
+// changement d'échelle propre d'une cote (panneau Propriétés, ou figée par un changement d'échelle de la page) : op « edit » avec scale
+const S50 = { mmPerPt: 50 * 25.4 / 72, source: 'ratio', ratio: 50 }, S100 = { mmPerPt: 100 * 25.4 / 72, source: 'ratio', ratio: 100 };
+const scaled = clone(base); scaled.edits[1] = Object.assign({}, dim2, { scale: S50 });
+const rescaled = clone(scaled); rescaled.edits[1] = Object.assign({}, dim2, { scale: S100 });
+const eSc = byOp(Retouches.diff(scaled, rescaled), 'edit')[0];
+check('edit m-dim : échelle changée → changes = { scale } seulement (au format du contrat, 1:100)', eSc && JSON.stringify(Object.keys(eSc.changes)) === '["scale"]' && eSc.changes.scale.ratio === 100 && Math.abs(eSc.changes.scale.mmPerPt - S100.mmPerPt) < 1e-9 && eSc.id === 45 && byOp(Retouches.diff(scaled, rescaled), 'move').length === 0, eSc);
+const eSc0 = byOp(Retouches.diff(base, scaled), 'edit')[0];
+check('edit m-dim : échelle figée (absente → 1:50) → changes.scale', eSc0 && eSc0.changes.scale && eSc0.changes.scale.ratio === 50, eSc0);
+const unSc = byOp(Retouches.diff(scaled, base), 'edit')[0];
+check('edit m-dim : « Suivre la page » (o.scale retiré) → changes.scale = null', unSc && unSc.changes.scale === null, unSc);
 check('posKeys : texte (x, y, rot), rectangle (cx, cy, w, h, rot)', Retouches.posKeys(txt).join() === 'x,y,rot' && Retouches.posKeys(stamp).join() === 'cx,cy,w,h,rot');
 
 console.log('3. Fichier');

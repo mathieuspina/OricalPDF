@@ -11,6 +11,9 @@
 // Champs communs : color, width, size (texte), label (libellé libre), lockedText (valeur figée) | null.
 // Contexte d'affichage ctx = { scales: { [pageIndex]: { mmPerPt, source, ratio } }, unit: 'mm'|'cm'|'m', precision: 0..3, blocs?: [{ id, scale }] }.
 // Échelle d'un objet (contrat § 4) : o.scale, puis l'échelle du bloc o.blocId, puis celle de la page, sinon papier (« * »).
+// Échelle PROPRE (o.scale) des mesures à longueur (SCALED : pas l'angle) : figée à la pose (scaleAtPose) et, pour les mesures qui
+// suivaient la page ou le bloc, au changement d'échelle de la page (freezeForPages) ou du bloc (freezeForBloc) : un plan à plusieurs
+// échelles garde ses valeurs. Les mesures sans aucune échelle (« * ») prennent la nouvelle.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./dimension.js'));
   else root.Measure = factory(root.Dimension);
@@ -89,6 +92,52 @@
     if (o.blocId && ctx && Array.isArray(ctx.blocs)) { const b = ctx.blocs.find((x) => x.id === o.blocId); if (b && validScale(b.scale)) return b.scale; }
     return dflt(ctx).scales[o.page] || null;
   }
+  const SCALED = ['m-dist', 'm-poly', 'm-area', 'm-dim', 'm-circle'];
+  const copyScale = (s) => JSON.parse(JSON.stringify(s));
+  const blocScaleOf = (o, blocs) => { const b = o.blocId && Array.isArray(blocs) ? blocs.find((x) => x.id === o.blocId) : null; return b ? validScale(b.scale) : null; };
+  // À la pose : copie de l'échelle effective (bloc, sinon page) de l'objet ; null sans échelle (la mesure reste « * »). L'objet n'a pas
+  // encore d'échelle propre (o.scale ignoré).
+  function scaleAtPose(o, ctx) {
+    if (!SCALED.includes(o.type)) return null;
+    const s = scaleFor(Object.assign({}, o, { scale: null }), ctx);
+    return s ? copyScale(s) : null;
+  }
+  // Avant de changer l'échelle des pages `pages` (scale = nouvelle échelle, null = suppression) : mesures de ces pages qui suivaient la
+  // page (ni échelle propre, ni bloc à échelle) alors qu'elle avait une échelle → [{ id, scale: copie de l'ancienne }].
+  function freezeForPages(edits, ctx, pages, scale) {
+    const scales = (ctx && ctx.scales) || {};
+    const out = [];
+    for (const e of edits || []) {
+      if (!SCALED.includes(e.type) || !pages.includes(e.page) || validScale(e.scale) || blocScaleOf(e, ctx && ctx.blocs)) continue;
+      const old = validScale(scales[e.page]);
+      if (old && JSON.stringify(old) !== JSON.stringify(scale || null)) out.push({ id: e.id, scale: copyScale(old) });
+    }
+    return out;
+  }
+  // Avant de changer l'échelle du bloc `bloc` (scale = nouvelle échelle, null = suppression) : mesures rattachées sans échelle propre,
+  // si le bloc AVAIT une échelle → [{ id, scale: copie de l'ancienne échelle du bloc }]. Bloc sans échelle : elles suivaient la page et
+  // prennent la nouvelle échelle du bloc.
+  function freezeForBloc(edits, bloc, scale) {
+    const old = bloc && validScale(bloc.scale);
+    if (!old || JSON.stringify(old) === JSON.stringify(scale || null)) return [];
+    return (edits || []).filter((e) => SCALED.includes(e.type) && e.blocId === bloc.id && e.page === bloc.page && !validScale(e.scale)).map((e) => ({ id: e.id, scale: copyScale(old) }));
+  }
+  // Changement d'échelle sur l'état d = { edits, measure: { scales }, blocs }, EN PLACE : target { pages: [indices] } ou { blocId } ;
+  // scale null = suppression. Les mesures à figer le sont d'abord (freezeForPages / freezeForBloc). Renvoie le nombre de mesures figées.
+  // À appeler dans UNE étape d'historique (DocModel.commit) : Annuler rétablit l'échelle ET les mesures.
+  function applyScaleChange(d, target, scale) {
+    const sc = scale ? copyScale(scale) : null;
+    const tb = target.blocId ? (d.blocs || []).find((b) => b.id === target.blocId) : null;
+    if (target.blocId && !tb) return 0;
+    const pages = target.pages || [];
+    const frozen = tb ? freezeForBloc(d.edits, tb, sc) : freezeForPages(d.edits, Object.assign({}, d.measure, { blocs: d.blocs || [] }), pages, sc);
+    const byId = new Map(frozen.map((f) => [f.id, f.scale]));
+    for (const e of d.edits) if (byId.has(e.id)) e.scale = byId.get(e.id);
+    if (tb) d.blocs = d.blocs.map((b) => { if (b.id !== tb.id) return b; const x = Object.assign({}, b); if (sc) x.scale = sc; else delete x.scale; return x; });
+    else { const scales = Object.assign({}, d.measure.scales); for (const p of pages) { if (sc) scales[p] = copyScale(sc); else delete scales[p]; } d.measure.scales = scales; }
+    return frozen.length;
+  }
+
   // Texte forcé : textOverride (cote v2), sinon lockedText (v1) ; chaîne vide = valeur calculée.
   const forcedText = (o) => (typeof o.textOverride === 'string' && o.textOverride !== '' ? o.textOverride : o.lockedText || null);
 
@@ -327,5 +376,6 @@
     MM_PER_PT, TYPES, LABELS, PRESETS, isMeasure, toMm, fromMm, scaleFromRatio, scaleFromTwoPoints, ratioOf, scaleLabel, fmtNum, fmtLen, fmtArea,
     dist, polyLen, perimeter, area, signedArea, centroid, angleDeg, circumcircle, netArea, valuesOf, describe, rowOf, totalsByType,
     CSV_BOM, toCsv, primitives, defaultsFor, readableAngle, scaleFor, forcedText, dimLayout,
+    SCALED, validScale, scaleAtPose, freezeForPages, freezeForBloc, applyScaleChange,
   };
 });

@@ -42,7 +42,8 @@ ${traps('Une signature dessinée n\'est pas une signature électronique (aucun c
 ${steps('Échelle : choisir une échelle connue (1:50, 1:100…) ou « Calibrer » : deux clics sur une longueur connue du plan puis sa valeur réelle.',
     'Mesurer : choisir l\'outil, cliquer les points (double-clic ou ' + K('Entrée') + ' pour finir une polyligne ou une surface).',
     'Aimantation : les extrémités et intersections des traits du plan attirent le pointeur ; ' + K('Alt') + ' pour la désactiver ponctuellement.',
-    'Panneau Mesures : liste, totaux par type, export CSV ; option « inclure dans le PDF ».')}
+    'Panneau Mesures : liste, totaux par type, export CSV ; option « inclure dans le PDF ».',
+    'Plusieurs échelles sur un plan (vue 1:50, détail 1:10…) : chaque mesure garde l\'échelle avec laquelle elle a été posée ; changer l\'échelle de la page ou d\'un bloc ne modifie pas les mesures déjà posées (sauf celles posées sans échelle, marquées « * »). Pour en changer une : panneau Propriétés > Échelle (préréglage, « Autre… » ou « Suivre la page »).')}
 ${traps('L\'échelle n\'est pas lue dans le PDF : vérifiez-la sur une cote connue. Elle est mémorisée par fichier sur ce PC seulement.', 'Une page recadrée ou pivotée garde son échelle.')}` },
   { id: 'distance-cote', title: 'Distance ou Cote ?', html: `
 <p>Les deux donnent la même longueur (même échelle, même aimantation) ; seul le dessin change.</p>
@@ -51,7 +52,7 @@ ${traps('L\'échelle n\'est pas lue dans le PDF : vérifiez-la sur une cote conn
 <p>Le texte reste toujours lisible, jamais à l'envers, quel que soit le sens du tracé, y compris sur une page pivotée (rotation du PDF ou « Pivoter » de l'onglet Pages / Accueil) ; la valeur d'une cote posée avec cette version est du côté opposé aux points cotés ; une cote d'un fichier plus ancien garde sa valeur au-dessus de sa ligne. La rotation de l'affichage seul (onglet Affichage) n'est pas écrite dans le fichier : les textes sont orientés pour la page, pas pour la vue.</p>` },
 
   { id: 'cotes', title: 'Cotes associatives (3 clics)', html: `
-<p>Onglet <strong>Mesure</strong> > <strong>Cote</strong>. La cote reste associée à ses deux points : la déplacer, déplacer un point ou changer l'échelle recalcule la valeur.</p>
+<p>Onglet <strong>Mesure</strong> > <strong>Cote</strong>. La cote reste associée à ses deux points : la déplacer ou déplacer un point recalcule la valeur ; elle garde l'échelle avec laquelle elle a été posée (panneau Propriétés > Échelle pour la changer).</p>
 ${steps('1er clic : premier point ; 2e clic : second point (les accroches aident à viser les extrémités, milieux, intersections…).',
     '3e clic : position de la ligne de cote (aperçu en direct). La cote est toujours alignée sur ses 2 points.',
     'Cote horizontale ou verticale : activer Ortho (' + K('F8') + ') avant le 2e clic. ' + K('Échap') + ' annule la pose.',
