@@ -70,6 +70,9 @@ diagnostic « ; version installée | portable » ; state.portable. UI : #update-
 SHA-256 » (masqué sans sha256), « Détails » masqué sans notes, plus d'empreinte brute (#update-sha retiré). make-latest-json : même format,
 --owner <compte> ou gh repo view (jamais en dur), portable / sha256 seulement si présents dans dist/. Politique « Version du 10 décembre
 2026 » (empreinte de test-public mise à jour volontairement) ; EULA inchangé. Tests : propriétaire FICTIF « exemple-org ».
+(4) EXTENSIONS SIGNÉES : LOT 0 (étude) = docs/EXTENSIONS.md (format .oricalext ZIP + fflate, Ed25519 natif, protocole orical-ext://, façade
+ext-api.js, apparence figée des objets ext:* et état v3 conditionnel, clés hors dépôt, migration des tampons techniques, lots 1 à 4, questions Q1-Q9) ;
+réponses Q1-Q9 consignées dans le document (§ Décisions) ; lot 1 en cours.
 POSTE (2026-12-10) : node_modules absent au départ (`NODE_OPTIONS=--use-system-ca npm ci`, aucun fichier suivi modifié) ; aucune identité
 locale → `git config --local user.name OricalPDF` + adresse masquée ; pas de fichier de motifs privés (scan avec un fichier minimal hors dépôt).
 Version : 1.6.0 (2026-12-03) : branche `orical-cotes-accroches-blocs` fusionnée en avance rapide dans main, commit « release: 1.6.0 »,
