@@ -7,18 +7,22 @@
 // lecture, rendu 1.0.2 inchangé), offset (pt, signé, positif = à gauche de p1 → p2 ; défaut v1 20), textOffset [tx, ty] (pt),
 // textAnchor 'above' (cote v1 migrée : position de texte v1 gardée), lockedText (= textOverride), scale, blocId, stableId,
 // tick 'arrow' | 'tick' | 'dot', extGap (2), extOver (4).
+// CRÉATION : Orical ne pose plus que des cotes ALIGNÉES (create, sans orientation = 'aligned' ; horizontale / verticale = Ortho F8).
+// LECTURE : les trois orientations restent rendues, écrites et relues à l'identique (fichiers antérieurs, cotes produites par ifcplans) ;
+// une ancienne cote H / V peut être convertie en alignée depuis le panneau Propriétés (dimension-ui.js).
+// RÉSERVÉS à la lecture / aux tests (plus appelés à la pose) : THRESHOLD, orientationOf, screenOrientation.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Dimension = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const THRESHOLD = 15; // degrés : en deçà, la cote posée est horizontale / verticale (contrat § 5)
+  const THRESHOLD = 15; // degrés : seuil historique de l'orientation automatique (contrat § 5) ; n'intervient plus à la création
   const NEW_OFFSET = 12; // décalage par défaut d'une cote v2 (contrat § 5)
   const V1_OFFSET = 20; // décalage d'une cote v1 sans champ offset
   const ORIENTATIONS = ['horizontal', 'vertical', 'aligned'];
 
-  // Orientation automatique d'après l'angle de p1 → p2 avec les axes de la page (repère PDF).
+  // Orientation d'après l'angle de p1 → p2 avec les axes de la page (repère PDF). Réservé (n'est plus utilisé à la pose).
   function orientationOf(p1, p2, thr) {
     const t = thr === undefined ? THRESHOLD : thr;
     const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
@@ -29,8 +33,8 @@
     return 'aligned';
   }
 
-  // Orientation demandée au clavier (H / V) sur une page AFFICHÉE avec la rotation `rot` : à 90 / 270°, l'horizontale de l'écran est la
-  // verticale du PDF.
+  // Orientation de l'écran (H / V) traduite pour une page AFFICHÉE avec la rotation `rot` : à 90 / 270°, l'horizontale de l'écran est la
+  // verticale du PDF. Réservé (les touches H / V / A de l'outil Cote ont été retirées).
   function screenOrientation(kind, rot) {
     const swap = ((((rot || 0) % 180) + 180) % 180) === 90;
     if (!swap || kind === 'aligned') return kind;
@@ -81,10 +85,11 @@
     return [[p[0] + ux * gap, p[1] + uy * gap], [q[0] + ux * over, q[1] + uy * over]];
   }
 
-  // Cote neuve (pose en 3 clics) : objet complet, valeurs par défaut du contrat.
+  // Cote neuve (pose en 3 clics) : objet complet, valeurs par défaut du contrat. Sans orientation : alignée (jamais déduite de l'angle) ;
+  // une orientation explicite reste acceptée (tests, cotes reconstruites).
   function create(base, p1, p2, orientation, offset) {
     return Object.assign({}, base, {
-      type: 'm-dim', points: [p1.slice(), p2.slice()], orientation: orientation || orientationOf(p1, p2),
+      type: 'm-dim', points: [p1.slice(), p2.slice()], orientation: ORIENTATIONS.includes(orientation) ? orientation : 'aligned',
       offset: Number.isFinite(offset) ? offset : NEW_OFFSET, textOffset: [0, 0],
     });
   }

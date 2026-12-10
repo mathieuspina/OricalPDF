@@ -131,7 +131,7 @@ Le type v1 `m-dim` est **conservé et étendu**. Pas de nouveau nom de type : un
 | `size`, `color`, `width`, `label` | v1 | conserver à la racine pour compatibilité |
 | `blocId` | non | id court du bloc parent (§6) |
 
-**Pose en 3 clics (Orical, comme Tekla)** : clic 1 = p1, clic 2 = p2, clic 3 = placement de la ligne de cote (fixe `offset`). Pendant le 3ᵉ clic, l'orientation est choisie automatiquement : si l'angle de p1-p2 avec l'horizontale est ≤ 15°, `"horizontal"` ; avec la verticale ≤ 15°, `"vertical"` ; sinon `"aligned"`. Les touches **H**, **V**, **A** forcent l'orientation (le 3ᵉ clic ne change plus que l'offset). **Échap** annule la pose en cours.
+**Pose en 3 clics (Orical, comme Tekla)** : clic 1 = p1, clic 2 = p2, clic 3 = placement de la ligne de cote (fixe `offset`). Orical ne crée plus que des cotes `"aligned"` (parallèles à p1-p2 ; une cote horizontale ou verticale se pose avec Ortho, F8, qui rend p1-p2 horizontal ou vertical) : ni seuil de 15°, ni touches H / V / A à la création. Orical LIT toujours les trois orientations (`"horizontal"`, `"vertical"`, `"aligned"`) à l'identique (rendu, écriture PDF, état v2, retouches) ; une cote `"horizontal"` / `"vertical"` existante (fichier antérieur ou produite par ifcplans) peut être convertie en `"aligned"` depuis le panneau Propriétés (pas de retour vers H / V). **Échap** annule la pose en cours.
 
 **Édition après pose** : poignées sur p1 et p2 (la valeur, la ligne, les attaches et le texte suivent), poignée d'offset (seule la ligne de cote et le texte se déplacent, p1/p2 restent), glisser le texte (écrit `textOffset`). Double-clic sur le texte : saisie d'un `textOverride` (champ vide = revenir au calcul).
 

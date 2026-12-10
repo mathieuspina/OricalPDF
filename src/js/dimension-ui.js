@@ -1,7 +1,9 @@
 // Cote associative après pose (contrat ifcplans § 5) : poignées p1 / p2 (génériques : la cote se recalcule en direct), poignée de
 // décalage (milieu de la ligne de cote : seule la ligne et le texte bougent), poignée du texte (écrit textOffset), double-clic = texte
-// forcé (textOverride ; champ vide = valeur calculée), propriétés Orientation et Extrémités. La pose en 3 clics est dans measure-ui.js,
-// la géométrie dans src/dimension.js et src/measure.js (dimLayout).
+// forcé (textOverride ; champ vide = valeur calculée), propriété Extrémités. La pose en 3 clics (toujours alignée) est dans
+// measure-ui.js, la géométrie dans src/dimension.js et src/measure.js (dimLayout).
+// Orientation : affichée SEULEMENT pour une ancienne cote horizontale / verticale (fichier antérieur, ifcplans) : choix « … (ancienne) »
+// ou « Alignée » = conversion (une étape d'annulation, ligne de cote gardée au même endroit). Aucun retour vers H / V une fois alignée.
 import { store } from './ui.js';
 import * as V from './viewer.js';
 import * as A from './annotate.js';
@@ -12,6 +14,23 @@ const { DocModel, Measure, Dimension } = window;
 // Rotation de la page AFFICHÉE (/Rotate + onglet Pages) : position du texte d'une cote v1 (au-dessus de la ligne pour le lecteur).
 const rotOfRec = (rec) => (rec ? (((rec.page && rec.page.rotate) || 0) + ((rec.desc && rec.desc.rot) || 0)) % 360 : 0);
 const recOf = (doc, o) => (doc ? V.getPages(doc)[o.page] : null);
+
+// Conversion d'une ancienne cote H / V en alignée : la ligne de cote passe par le milieu de l'ancienne (décalage recalculé), la valeur
+// devient la longueur réelle p1 → p2. Toute autre demande (retour vers H / V) est ignorée. Sans points (valeurs par défaut de l'outil) :
+// rien à changer (les nouvelles cotes sont toujours alignées).
+function orientationPatch(o, key, value) {
+  if (key !== 'orientation') return null;
+  if (value !== 'aligned' || !o.points || o.points.length < 2) return {};
+  if (o.orientation !== 'horizontal' && o.orientation !== 'vertical') return {};
+  const g = Dimension.geometry(o);
+  const mid = [(g.A2[0] + g.B2[0]) / 2, (g.A2[1] + g.B2[1]) / 2];
+  const off = Dimension.offsetFor(Object.assign({}, o, { orientation: 'aligned' }), mid);
+  return { orientation: 'aligned', offset: Math.round(off * 100) / 100 };
+}
+const legacy = (ori, label) => ({
+  k: 'orientation', label: 'Orientation', kind: 'select', options: [[ori, label + ' (ancienne)'], ['aligned', 'Alignée']], types: ['m-dim'],
+  when: (o) => o.orientation === ori, get: (o) => o.orientation,
+});
 
 function handles(o) {
   const L = Measure.dimLayout(o, rotOfRec(recOf(store.active, o)));
@@ -62,8 +81,9 @@ export function initDimension() {
   A.hooks.handles['m-dim'] = handles;
   A.hooks.handleDrag['m-dim'] = handleDrag;
   A.hooks.dblclick['m-dim'] = (doc, rec, o) => { editText(doc, rec, o); };
+  A.propPatch['m-dim'] = orientationPatch;
   A.FIELDS.push(
-    { k: 'orientation', label: 'Orientation', kind: 'select', options: [['horizontal', 'Horizontale'], ['vertical', 'Verticale'], ['aligned', 'Alignée']], types: ['m-dim'], get: (o) => o.orientation || 'aligned' },
+    legacy('horizontal', 'Horizontale'), legacy('vertical', 'Verticale'), // ancienne cote seulement (alignée ou v1 : champ masqué)
     { k: 'tick', label: 'Extrémités', kind: 'select', options: [['arrow', 'Flèches'], ['tick', 'Traits obliques'], ['dot', 'Points']], types: ['m-dim'], get: (o) => o.tick || 'arrow' },
   );
 }

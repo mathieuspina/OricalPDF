@@ -13,7 +13,7 @@ Version actuelle : **1.0.0** (historique : [CHANGELOG.md](CHANGELOG.md)).
 |---|---|
 | Lecture | Onglets, miniatures, signets, recherche, zoom, plein écran, rotation de l'affichage |
 | Annotations | Texte, modification de texte existant (par recouvrement), formes, flèches, nuages, surlignage, crayon, légende fléchée aimantée, notes, tampons, tampons techniques (silhouettes de profilés et repères de plan, sans cotes), images, signature dessinée |
-| Mesure | Échelle connue ou calibrage (page ou bloc), distances, polylignes, surfaces, angles, cercles, cotes associatives en 3 clics (H / V / A, poignées, texte forcé), accroches aux objets (F3) et Ortho (F8), export CSV |
+| Mesure | Échelle connue ou calibrage (page ou bloc), distances, polylignes, surfaces, angles, cercles, cotes associatives alignées en 3 clics (poignées, texte forcé), accroches aux objets (F3) et Ortho (F8), export CSV |
 | Blocs | Détails, vues, cartouches : sélection, déplacement, mise à l'échelle, suppression avec leurs annotations ; création par rectangle ; échelle propre |
 | ifcplans | Export des retouches (`<nom>_retouches.json`, aussi embarqué dans le PDF modifiable) : contrat `docs/FORMAT_ECHANGE_ORICAL_IFCPLANS.md`, schémas `docs/schemas/` |
 | Pages | Rotation, déplacement, duplication, suppression, insertion, recadrage, extraction, division, numérotation ; les signets suivent les pages |

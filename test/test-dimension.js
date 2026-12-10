@@ -1,4 +1,5 @@
-// Cote associative (contrat ifcplans § 4, 5, 8) : orientation automatique (seuil 15°), géométrie horizontale / verticale / alignée,
+// Cote associative (contrat ifcplans § 4, 5, 8) : création toujours alignée (orientationOf / screenOrientation réservés, encore vérifiés),
+// anciennes cotes H / V relues au pixel, géométrie horizontale / verticale / alignée,
 // décalage signé (à gauche de p1 → p2), position du texte (défaut du contrat, textOffset, cote v1 inchangée), texte forcé, résolution
 // de l'échelle (cote → bloc → page → « * »), extrémités, état v2 (p1 / p2, style, pages à partir de 1) et migration v1, écriture PDF
 // relue par pdf.js (texte et ligne de cote au bon endroit). Usage : node test/test-dimension.js
@@ -22,7 +23,7 @@ const dim = (p1, p2, extra) => Object.assign(Shapes.defaultsFor('m-dim'), { id: 
 const MMPT = Measure.MM_PER_PT;
 
 (async () => {
-  console.log('1. Orientation automatique (seuil 15°) et touches H / V sur page pivotée');
+  console.log('1. Fonctions réservées (seuil 15°, H / V sur page pivotée) : plus utilisées à la pose, gardées pour la lecture');
   const O = Dimension.orientationOf;
   check('0° et 180° : horizontale', O([0, 0], [100, 0]) === 'horizontal' && O([100, 0], [0, 0]) === 'horizontal');
   check('15° pile : horizontale ; 15,5° : alignée', O([0, 0], [100, 100 * Math.tan(15 * Math.PI / 180)]) === 'horizontal' && O([0, 0], [100, 100 * Math.tan(15.5 * Math.PI / 180)]) === 'aligned');
@@ -44,7 +45,11 @@ const MMPT = Measure.MM_PER_PT;
   check('3e clic : décalage = distance signée du point au segment (au-dessus +, en dessous −)', Math.abs(Dimension.offsetFor(o3, [150, 140]) - 40) < 1e-9 && Math.abs(Dimension.offsetFor(o3, [10, 70]) + 30) < 1e-9);
   const oa = dim([0, 0], [30, 40], { orientation: 'aligned', offset: 0 });
   check('3e clic, alignée : décalage le long de la normale', Math.abs(Dimension.offsetFor(oa, [-8 + 15, 6 + 20]) - 10) < 1e-9);
-  check('cote neuve : décalage par défaut 12 pt, orientation déduite, textOffset nul', (() => { const c = Dimension.create({}, [0, 0], [100, 5]); return c.offset === 12 && c.orientation === 'horizontal' && near(c.textOffset, [0, 0]); })());
+  check('cote neuve : décalage par défaut 12 pt, ALIGNÉE (pas d\'orientation déduite à 3°), textOffset nul', (() => { const c = Dimension.create({}, [0, 0], [100, 5]); return c.offset === 12 && c.orientation === 'aligned' && near(c.textOffset, [0, 0]); })());
+  const angles = [0, 3, 5, 14.9, 15, 30, 45, 75, 85, 90, 95, 180, -90, -170];
+  check('cote neuve : toujours alignée quel que soit l\'angle (0° à ±180°, seuil 15° sans effet)', angles.every((a) => { const r = a * Math.PI / 180; return Dimension.create({}, [10, 10], [10 + 100 * Math.cos(r), 10 + 100 * Math.sin(r)]).orientation === 'aligned'; }));
+  check('cote neuve : orientation inconnue → alignée ; explicite (reconstruction, tests) gardée', Dimension.create({}, [0, 0], [100, 0], 'diagonal').orientation === 'aligned' && Dimension.create({}, [0, 0], [100, 0], 'horizontal').orientation === 'horizontal');
+  check('ORIENTATIONS : horizontal / vertical / aligned toujours lus', Dimension.ORIENTATIONS.join() === 'horizontal,vertical,aligned');
 
   console.log('3. Texte (position, valeur, texte forcé, échelle)');
   const ctx = { scales: { 0: Measure.scaleFromRatio(20) }, unit: 'mm', precision: 0 };
@@ -110,6 +115,18 @@ const MMPT = Measure.MM_PER_PT;
   check('migration v1 : cote tracée vers la gauche, dessin identique', JSON.stringify(before1) === JSON.stringify(Shapes.primitives(e1, fake, { measure: { scales: {}, unit: 'm', precision: 2 }, pageRot: 0 })));
   const reW = ES.build({ pages: 2, edits: m1.state.edits, measure: m1.state.measure });
   check('cote v1 réenregistrée en v2 : textAnchor « above » gardé (rendu identique à la relecture)', reW.edits[1].textAnchor === 'above' && reW.edits[1].orientation === 'aligned');
+
+  console.log('5b. Anciennes cotes H / V (fichier antérieur, ifcplans) : relues à l\'identique');
+  const oldH = dim([100, 300], [260, 322], { id: 11, orientation: 'horizontal', offset: 18, textOffset: [3, -1], size: 9 });
+  const oldV = Object.assign(dim([400, 200], [412, 380], { id: 12, orientation: 'vertical', offset: -25, size: 9 }), { page: 1 });
+  const rt = ES.parse(ES.serialize(ES.build({ pages: 2, edits: [oldH, oldV], nextId: 13, measure: ctx }))).state.edits;
+  check('relu : orientation horizontal / vertical gardée (aucune migration vers aligned)', rt[0].orientation === 'horizontal' && rt[1].orientation === 'vertical' && rt[0].offset === 18 && rt[1].offset === -25, rt.map((x) => [x.orientation, x.offset]));
+  for (const rot of [0, 90]) {
+    const pr = (x) => JSON.stringify(Shapes.primitives(x, fake, { measure: ctx, pageRot: rot }));
+    check(`relu (page à ${rot}°) : dessin IDENTIQUE des cotes H et V (primitives au pixel)`, pr(rt[0]) === pr(oldH) && pr(Object.assign({}, rt[1], { page: 1 })) === pr(oldV));
+  }
+  const gH = Dimension.geometry(rt[0]), gV = Dimension.geometry(rt[1]);
+  check('relu : H mesure la longueur projetée |dx| = 160, V |dy| = 180 ; lignes de cote axiales', Math.abs(gH.len - 160) < 1e-9 && Math.abs(gV.len - 180) < 1e-9 && Math.abs(gH.A2[1] - gH.B2[1]) < 1e-9 && Math.abs(gV.A2[0] - gV.B2[0]) < 1e-9);
 
   console.log('6. Écriture PDF relue par pdf.js');
   const d = await PDFLib.PDFDocument.create();

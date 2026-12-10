@@ -3,6 +3,9 @@
 Une ligne par fonction importante. Les dates sont celles du dépôt. Les versions 0.x sont des versions de travail.
 Pour la mise à jour d'un poste, voir [RELEASING.md](RELEASING.md#mettre-à-jour-un-poste).
 
+## Non publié
+- Cotes : l'outil Cote ne pose plus que des cotes alignées (Ortho, F8, pour une cote horizontale ou verticale) ; les touches H / V / A sont retirées. Les anciennes cotes horizontales / verticales s'affichent à l'identique et peuvent être converties en cotes alignées depuis le panneau Propriétés.
+
 ## 1.6.0 — 2026-12-03
 - Cotes : nouvelle cote de plan en 3 clics, associée à ses deux points (déplacer un point recalcule la valeur) ; H / V / A imposent l'orientation, poignées pour déplacer les points, la ligne de cote et le texte, double-clic pour un texte forcé.
 - Accroches aux objets pendant les tracés : extrémité, milieu, intersection, perpendiculaire, centre, quadrant… (F3) ; Ortho pour les tracés horizontaux et verticaux (F8).

@@ -53,11 +53,11 @@ ${traps('L\'échelle n\'est pas lue dans le PDF : vérifiez-la sur une cote conn
   { id: 'cotes', title: 'Cotes associatives (3 clics)', html: `
 <p>Onglet <strong>Mesure</strong> > <strong>Cote</strong>. La cote reste associée à ses deux points : la déplacer, déplacer un point ou changer l'échelle recalcule la valeur.</p>
 ${steps('1er clic : premier point ; 2e clic : second point (les accroches aident à viser les extrémités, milieux, intersections…).',
-    '3e clic : position de la ligne de cote (aperçu en direct). Orientation automatique : horizontale ou verticale si les points sont à moins de 15° d\'un axe, sinon alignée.',
-    'Imposer l\'orientation avant le 3e clic : ' + K('H') + ' horizontale, ' + K('V') + ' verticale, ' + K('A') + ' alignée (axes de l\'écran sur une page pivotée). ' + K('Échap') + ' annule la pose.',
+    '3e clic : position de la ligne de cote (aperçu en direct). La cote est toujours alignée sur ses 2 points.',
+    'Cote horizontale ou verticale : activer Ortho (' + K('F8') + ') avant le 2e clic. ' + K('Échap') + ' annule la pose.',
     'Après la pose (outil Sélection) : poignées sur les 2 points, sur la ligne de cote (décalage) et sur le texte (le déplacer).',
     'Double-clic sur la cote : texte forcé (ex. « env. 2100 ») ; champ vide = retour à la valeur calculée.')}
-<p>Valeur : en mm (ou l'unité choisie), avec l'échelle de la cote, sinon celle de son bloc, sinon celle de la page. Une cote horizontale ou verticale mesure la longueur projetée sur son axe. Panneau Propriétés : orientation, extrémités (flèches, traits obliques, points).</p>` },
+<p>Valeur : en mm (ou l'unité choisie), avec l'échelle de la cote, sinon celle de son bloc, sinon celle de la page. Panneau Propriétés : extrémités (flèches, traits obliques, points). Une ancienne cote horizontale ou verticale (fichier plus ancien, ifcplans) mesure la longueur projetée sur son axe et reste affichée telle quelle ; le panneau Propriétés propose alors « Orientation » pour la convertir en cote alignée (Ctrl+Z annule).</p>` },
   { id: 'accroches', title: 'Accroches et Ortho', html: `
 <p>Pendant un tracé (mesures, cotes, légendes) le pointeur s'accroche aux objets du plan et aux annotations : extrémité, milieu, intersection, perpendiculaire, centre, quadrant… Un repère indique l'accroche trouvée.</p>
 ${steps('Barre d\'état : bouton « Accroches » (activer / désactiver, ' + K('F3') + ') et menu des types d\'accroches.',
@@ -199,7 +199,7 @@ ${[['F1', 'Aide'], ['Ctrl+O', 'Ouvrir'], ['Ctrl+S', 'Enregistrer'], ['Ctrl+P', '
     ['Ctrl+V', 'Coller (objets ou image du presse-papiers)'], ['Ctrl+D', 'Dupliquer les objets'], ['Suppr', 'Supprimer les objets sélectionnés'], ['Flèches', 'Déplacer finement les objets sélectionnés'],
     ['Entrée', 'Valider un texte ; finir une polyligne ou une surface'], ['Échap', 'Annuler l\'action en cours, fermer une boîte'], ['Maj', 'Pendant un tracé : proportions libres / angle par pas de 15°'],
     ['Alt', 'Désactiver l\'aimantation (mesure, légende)'], ['F3', 'Accroches aux objets : activer / désactiver'], ['F8', 'Ortho : tracés horizontaux / verticaux'],
-    ['H / V / A', 'Cote : imposer horizontale / verticale / alignée (avant le 3e clic)'], ['Ctrl+molette', 'Zoom autour du pointeur'], ['Espace', 'Maintenue : déplacer la vue (aussi clic molette)'], ['Tab', 'Champ de formulaire suivant (Maj+Tab : précédent)'],
+    ['Ctrl+molette', 'Zoom autour du pointeur'], ['Espace', 'Maintenue : déplacer la vue (aussi clic molette)'], ['Tab', 'Champ de formulaire suivant (Maj+Tab : précédent)'],
     ['F4', 'Panneau latéral'], ['F11', 'Plein écran']].map(([k, a]) => `<tr><td>${K(k)}</td><td>${a}</td></tr>`).join('')}
 </tbody></table>` },
 

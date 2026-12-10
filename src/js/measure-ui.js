@@ -1,6 +1,7 @@
 // Onglet « Mesure » : outils (distance, polyligne, surface, angle, cote, cercle, trou), échelle et calibrage, aimantation,
 // panneau « Mesures » (tableau, tri, filtre, totaux), export CSV. Les calculs et le dessin sont dans src/measure.js ;
 // l'aimantation dans src/snap-geometry.js. Les outils s'enregistrent auprès d'annotate.js (registerTool).
+// Cote : toujours posée ALIGNÉE (3 clics) ; horizontale / verticale = Ortho (F8). Aucune touche propre à l'outil (H / V / A retirées).
 import { $, api, bus, store, toast } from './ui.js';
 import * as V from './viewer.js';
 import * as A from './annotate.js';
@@ -43,13 +44,12 @@ function pointFor(doc, rec, ev) {
 }
 
 // ----------------------------------------------------------------------------- aperçu pendant le tracé
-// Cote (3 clics, comme Tekla) : clic 1 = p1, clic 2 = p2, clic 3 = position de la ligne de cote (décalage). Orientation automatique
-// (seuil 15°) sauf si H / V / A l'impose (s.forced).
+// Cote (3 clics, comme Tekla) : clic 1 = p1, clic 2 = p2, clic 3 = position de la ligne de cote (décalage). Toujours ALIGNÉE sur p1 → p2
+// (une cote horizontale ou verticale se pose avec Ortho, F8) ; les cotes horizontales / verticales existantes restent lues (dimension.js).
 function dimObject(s, pts) {
   const base = Object.assign(clone(A.defaultsOf('m-dim')), { page: s.rec.index });
   const [p1, p2] = pts;
-  const ori = s.forced || Dimension.orientationOf(p1, p2);
-  const o = Dimension.create(base, p1, p2, ori);
+  const o = Dimension.create(base, p1, p2, 'aligned');
   if (pts.length >= 3) o.offset = Dimension.offsetFor(o, pts[2]);
   return o;
 }
@@ -104,7 +104,6 @@ function finish(doc) {
 const tool = {
   down(doc, rec, ev) {
     let s = state(doc);
-    if (s && s.rec !== rec && !s.points.length) s.rec = rec; // orientation choisie (H / V / A) avant le 1er clic, sur une autre page
     if (s && s.rec !== rec) return;
     const spec = SPEC[doc.tool];
     const { pt, snap } = pointFor(doc, rec, ev);
@@ -124,7 +123,6 @@ const tool = {
   },
   move(doc, rec, ev) {
     const s = state(doc);
-    if (s && s.rec !== rec && !s.points.length) s.rec = rec;
     if (s && s.rec !== rec) return;
     const { pt, snap } = pointFor(doc, rec, ev);
     if (s) s.cursor = pt;
@@ -139,21 +137,6 @@ const tool = {
     return true;
   },
   finish(doc) { return finish(doc); },
-  // Cote : H / V / A imposent l'orientation (repère de l'écran : sur une page affichée à 90 / 270°, H = verticale du PDF).
-  key(doc, e) {
-    if (doc.tool !== 'm-dim') return false;
-    const kind = { h: 'horizontal', v: 'vertical', a: 'aligned' }[e.key.toLowerCase()];
-    if (!kind) return false;
-    let s = state(doc);
-    const rec = s ? s.rec : V.getPages(doc)[doc.page];
-    if (!rec) return false;
-    if (!s) s = rt(doc).mx = { rec, type: 'm-dim', points: [], cursor: null };
-    const rot = (((rec.page && rec.page.rotate) || 0) + ((rec.desc && rec.desc.rot) || 0)) % 360;
-    s.forced = Dimension.screenOrientation(kind, rot);
-    toast(`Cote : orientation ${{ horizontal: 'horizontale', vertical: 'verticale', aligned: 'alignée' }[kind]} (H / V / A ; Échap annule).`, 1800);
-    preview(doc, rec);
-    return true;
-  },
 };
 
 // ----------------------------------------------------------------------------- échelle et calibrage
