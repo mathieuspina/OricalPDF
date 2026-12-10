@@ -34,6 +34,8 @@ import * as Settings from './settings.js';
 import * as FavUI from './favorites-ui.js';
 import * as EditUI from './editable-ui.js';
 import * as UpdateUI from './update-ui.js';
+import * as Commands from './commands.js';
+import * as ExtLoader from './ext-loader.js';
 
 const { DocModel } = window;
 const APP = 'Orical PDF';
@@ -65,6 +67,7 @@ async function openFiles(paths) {
       store.add(doc);
       await V.openDocument(doc);
       activate(doc);
+      bus.emit('doc-opened', doc);
       FormsUI.scan(doc).catch((e) => console.warn('Formulaire :', e));
       EditUI.afterOpen(doc).catch((e) => console.error(e)); // annotations modifiables : restauration en arrière-plan
     } catch (err) {
@@ -84,6 +87,7 @@ async function openFiles(paths) {
             await V.openDocument(doc);
             await Docs.adoptInfo(doc, f.bytes, r.password);
             activate(doc);
+            bus.emit('doc-opened', doc);
             FormsUI.scan(doc).catch((e) => console.warn('Formulaire :', e));
             toast('PDF protégé ouvert. Il sera enregistré avec le même mot de passe (Document > Protéger pour le changer ou le retirer).', 7000);
             EditUI.afterOpen(doc).catch((e) => console.error(e)); // détection APRÈS déchiffrement
@@ -111,6 +115,7 @@ async function openBytesTab(name, bytes) {
     store.add(doc);
     await V.openDocument(doc);
     activate(doc);
+    bus.emit('doc-opened', doc);
   } catch (err) { console.error(err); toast('Impossible d\'ouvrir le résultat.'); } finally { done(); }
 }
 
@@ -125,6 +130,7 @@ async function openMerged(name, bytes, stats) {
     store.add(doc);
     await V.openDocument(doc);
     activate(doc);
+    bus.emit('doc-opened', doc);
     toast(`Fusion terminée : ${stats.pages} pages${stats.bookmarks ? `, ${stats.bookmarks} signets` : ''}. Enregistrez le résultat avec « Enregistrer sous ».`, 6000);
   } catch (err) {
     console.error(err);
@@ -153,6 +159,7 @@ async function closeTab(id) {
   V.closeDocument(doc);
   store.close(id);
   activate(active());
+  bus.emit('doc-closed', doc);
 }
 
 // Enregistre un document (boîte « Enregistrer sous », prérempli avec le nom du fichier).
@@ -200,6 +207,7 @@ async function saveDoc(doc, o) {
 async function reopenSaved(doc, p) {
   V.closeDocument(doc);
   store.close(doc.id);
+  bus.emit('doc-closed', doc);
   await openFiles([p]);
   toast('Document caviardé rouvert depuis le fichier enregistré : l\'historique d\'annulation est fermé, l\'information caviardée n\'existe plus.', 7000);
 }
@@ -285,6 +293,8 @@ function refreshRibbon() {
   document.querySelectorAll('#ribbon [data-cmd]').forEach((b) => {
     const c = b.dataset.cmd;
     b.disabled = !doc && c !== 'open' && c !== 'recents' && c !== 'props' && c !== 'merge-open';
+    const xs = Commands.stateOf(c, doc); // commande avec état propre (extensions) : { active, disabled }
+    if (xs) { b.disabled = !!xs.disabled; if (b.hasAttribute('data-pressable')) b.setAttribute('aria-pressed', String(!!xs.active)); return; }
     const ps = Pages.ribbonState(c, doc);
     if (ps) { b.disabled = ps.disabled; if (ps.pressed !== undefined) b.setAttribute('aria-pressed', String(ps.pressed)); return; }
     const fs_ = FormsUI.ribbonState(c, doc);
@@ -425,7 +435,8 @@ enableTablist($('ribbon-tabs'), (tab) => {
 function zoomBy(f) { const d = active(); if (d) V.setZoom(d, d.view.zoom * f); }
 function setToolActive(t) { const d = active(); if (d) A.setTool(d, t); }
 
-const commands = {
+const { commands } = Commands; // registre partagé avec les extensions (src/js/commands.js)
+Object.assign(commands, {
   open: openFromDialog,
   'merge-open': () => Merge.open(),
   recents: (btn) => toggleRecentsMenu(btn),
@@ -457,7 +468,7 @@ const commands = {
   'rotate-left': () => { const d = active(); if (d) V.rotateView(d, -90); },
   fullscreen: async () => { await api.toggleFullscreen(); },
   sidebar: () => { Sidebar.setOpen(!Sidebar.isOpen()); refreshRibbon(); refreshStatus(); },
-};
+});
 Object.assign(commands, Measures.commands);
 Docs.hooks.save = (d, o) => saveDoc(d, o);
 for (const k of Object.keys(FormsUI.commands)) commands[k] = () => { const d = active(); if (d) FormsUI.exec(k, d); };
@@ -684,6 +695,7 @@ document.addEventListener('keydown', async (e) => {
 
 // =====================================================================  démarrage
 (async function init() {
+  const extList = ExtLoader.requestList(); // ext:loaded : fige les extensions servies par orical-ext://, en parallèle du démarrage
   await initAnim();
   await Settings.loadSettings();
   await Stamps.initStamps();
@@ -710,6 +722,9 @@ document.addEventListener('keydown', async (e) => {
   Help.initHelp();
   TechUI.initTechStamps(); // commandes tst-<id> : avant les favoris (qui peuvent les épingler)
   Object.assign(commands, TechUI.commands);
+  // Extensions (docs/EXTENSIONS.md § 3) : après les modules du cœur, avant les favoris (qui peuvent épingler leurs commandes) et avant les
+  // fichiers du lancement (un document ouvert doit trouver leurs types d'objets). Une extension en erreur est isolée, le reste démarre.
+  await ExtLoader.loadAll(extList);
   FavUI.initFavorites({ refresh: () => refreshRibbon() });
   EditUI.init({ save: (d, o) => saveDoc(d, o), refresh: () => refreshAll(), activate: (d) => activate(d), scanForm: (d) => FormsUI.scan(d).catch((e) => console.warn('Formulaire :', e)) });
   Merge.hooks.openResult = openMerged;

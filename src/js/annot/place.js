@@ -106,6 +106,15 @@ export function placeAt(doc, rec, pt, payload) {
   changed(doc);
 }
 
+// Pose d'objets déjà construits (poseur d'une extension, voir src/js/ext-api.js) : une étape d'historique, sélection / outil comme placeAt.
+export function placeObjects(doc, list) {
+  if (!list.length) return [];
+  const ids = DocModel.addEdits(doc, list);
+  afterCreate(doc, ids[0]);
+  changed(doc);
+  return ids;
+}
+
 // Miniature SVG d'un objet de la bibliothèque (même rendu que la page).
 export function thumbSvg(obj, maxW, maxH, assets) {
   const b = Shapes.bounds(obj, measure);

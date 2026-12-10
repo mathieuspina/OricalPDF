@@ -34,6 +34,9 @@
   // Types ajoutés par d'autres modules (voir register) : { primitives, bounds, hit, translate, noRotate, defaults, label }.
   const EXT = {};
   function register(type, impl) { EXT[type] = impl; if (impl.label) LABELS[type] = impl.label; }
+  const registered = (type) => Object.prototype.hasOwnProperty.call(EXT, type);
+  // Retrait d'un type ajouté (extension en erreur pendant son activation : tout ce qu'elle a enregistré est retiré)
+  function unregister(type) { delete EXT[type]; delete LABELS[type]; FRAME.delete(type); SOLID.delete(type); ASPECT_LOCKED.delete(type); }
 
   function kindOf(o) {
     if (o.type === 'add' || o.type === 'note' || o.type === 'callout') return 'text';
@@ -633,7 +636,7 @@
 
   return {
     coverPoly, coverColor, coverPrimitive, kindOf, sanitize, fontKey, cssFamily, makeMeasure, layoutText, textCorners, underlinePrims, primitives, pathD, polySegs, smooth,
-    register, arrowHead, rotAbout, distSeg, bounds, center, hitTest, canRotate, canResize, translate, rotateBy, resizePoints, rectCorners, defaultsFor, dashArray,
+    register, registered, unregister, arrowHead, rotAbout, distSeg, bounds, center, hitTest, canRotate, canResize, translate, rotateBy, resizePoints, rectCorners, defaultsFor, dashArray,
     STAMPS, formatDate, stampNatural, stampSize, ASPECT_LOCKED, SOLID,
     LABELS, DEG, K_BASE, LINE_H, FRAME, POINTS, MARKUP, CLOSED,
   };

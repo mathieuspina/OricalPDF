@@ -17,6 +17,7 @@ export const POLY_TOOLS = new Set(['polygon', 'polyline', 'cloud']);
 // Outils ajoutés par d'autres modules (ex. mesures) : { down(doc, rec, ev), move?(doc, rec, ev), cancel?(doc) → true si quelque chose était en cours, finish?(doc) → true si traité }
 export const extTools = {};
 export function registerTool(name, label, handlers) { extTools[name] = handlers; TOOLS.push(name); TOOL_LABELS[name] = label; }
+export function unregisterTool(name) { delete extTools[name]; const i = TOOLS.indexOf(name); if (i >= 0) TOOLS.splice(i, 1); delete TOOL_LABELS[name]; } // extension en erreur
 export const ROTATED_MSG = V.ROTATED_MSG;
 export const TOOL_LABELS = {
   select: 'Sélection', note: 'Note', stamp: 'Tampon', tstamp: 'Tampon technique', image: 'Image', signature: 'Signature', add: 'Ajouter texte', edit: 'Modifier texte', eraser: 'Gomme', line: 'Ligne', arrow: 'Flèche', rect: 'Rectangle',

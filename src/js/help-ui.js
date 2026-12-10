@@ -7,7 +7,8 @@ const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 let built = false;
 let lastFocus = null;
 
-function build() {
+// Sommaire et rubriques (aussi après l'ajout d'une rubrique d'extension, la vue déjà construite)
+function fill() {
   const nav = $('help-nav'), body = $('help-body');
   nav.replaceChildren(...SECTIONS.map((s) => {
     const a = document.createElement('a');
@@ -16,6 +17,11 @@ function build() {
   }));
   body.innerHTML = SECTIONS.map((s) => `<section class="help-sec" id="aide-${s.id}" data-id="${s.id}"><h2>${s.title}</h2>${s.html}</section>`).join('');
   for (const sec of body.querySelectorAll('.help-sec')) sec.dataset.text = fold(sec.textContent);
+}
+
+function build() {
+  const nav = $('help-nav'), body = $('help-body');
+  fill();
   // liens du sommaire et liens internes : défilement dans la vue (jamais de navigation de la fenêtre)
   const go = (e) => {
     const a = e.target.closest('a[href^="#aide-"]');
@@ -71,5 +77,18 @@ export function open(id) {
 export function close() {
   $('helpws').hidden = true;
   if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+// Rubriques ajoutées par les extensions (src/js/ext-api.js) : après les rubriques du cœur ; identifiant unique (sinon refusé)
+export function addSection(s) {
+  if (SECTIONS.some((x) => x.id === s.id)) return false;
+  SECTIONS.push({ id: s.id, title: s.title, html: s.html, ext: true });
+  if (built) { fill(); filter($('help-q').value); }
+  return true;
+}
+export function removeSection(id) {
+  const i = SECTIONS.findIndex((x) => x.id === id && x.ext);
+  if (i < 0) return;
+  SECTIONS.splice(i, 1);
+  if (built) { fill(); filter($('help-q').value); }
 }
 export function initHelp() { $('btn-help').addEventListener('click', () => (isOpen() ? close() : open())); }

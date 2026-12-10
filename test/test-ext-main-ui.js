@@ -106,9 +106,14 @@ const DEMO = { 'entry.js': "import { twice } from './lib/dep.js';\nexport functi
     check('garde réseau : compteur à 0 avec des extensions chargées (orical-ext n\'est pas du réseau)', net.blocked === 0, net);
 
     console.log('3. Garde réseau : https toujours bloqué et compté (CSP contournée par CDP pour atteindre la garde)');
+    // depuis le lot 2, la fenêtre appelle elle-même ext:loaded à chaque chargement : late.js remis intact (sinon demo-ext, invalide, n'est plus chargée)
+    fs.writeFileSync(path.join(c.userData, 'extensions', 'demo-ext', 'late.js'), DEMO['late.js']);
     await c.send('Page.setBypassCSP', { enabled: true });
     await c.send('Page.reload', {}); await sleep(2500); // le contournement ne vaut qu'au chargement suivant
     await c.waitFor(`!!window.oricalpdf`, 15000);
+    await c.waitFor(`import('./js/ext-loader.js').then((m) => m.state.some((x) => x.id === 'demo-ext'))`, 15000).catch(() => {});
+    const st = JSON.parse(await c.ev(`import('./js/ext-loader.js').then((m) => JSON.stringify(m.state))`));
+    check('rechargement de la fenêtre : extensions actives rechargées par la fenêtre elle-même (intégrée + demo-ext)', st.map((x) => x.id + ':' + x.status).sort().join() === 'builtin-demo:active,demo-ext:active', st);
     const f1 = await c.ev(`fetch('https://example.invalid/x').then(() => 'passé', () => 'bloqué')`);
     const f2 = await img('orical-ext://demo-ext/icons/a.svg');
     const net2 = await api(`window.oricalpdf.netStats()`);

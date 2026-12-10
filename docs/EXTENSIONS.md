@@ -1,6 +1,6 @@
 # Extensions signées — étude (lot 0)
 
-État : ÉTUDE, rien n'est codé. Ce document fixe le format, le chargement, l'API et le plan des lots 1 à 4. Décisions déjà prises (non
+État : lot 0 (étude) ; lot 1 (processus principal) et lot 2 (façade et chargement dans la fenêtre, § 3 bis) FAITS. Ce document fixe le format, le chargement, l'API et le plan des lots 1 à 4. Décisions déjà prises (non
 rediscutées ici) : seules les extensions d'Orical existent, signées Ed25519 ; tout paquet non signé ou mal signé est refusé ; tout ce qui est
 payant sera une extension ; l'application reste hors ligne (installation depuis un fichier local `.oricalext`) ; le droit d'usage passe par
 `Entitlements.has(id)` (processus principal), qui renvoie `true` pour `entitlement: null` et `false` sinon tant que le module de licence
@@ -115,6 +115,46 @@ ouvert au lancement doit trouver ses types d'objets). Une extension qui lève un
 le reste démarre. Activer / désactiver / installer / supprimer prend effet au **redémarrage de la fenêtre** (bouton « Redémarrer
 maintenant » après la question habituelle sur les documents non enregistrés) : pas de déchargement à chaud.
 
+## 3 bis. Lot 2 livré (API v1 telle qu'implémentée)
+
+Fichiers : `src/js/commands.js` (registre data-cmd → fonction + table d'état lue par refreshRibbon AVANT les cas du cœur),
+`src/js/ext-api.js` (façade), `src/js/ext-loader.js` (chargement) ; crochets ajoutés au cœur : `Shapes.registered / unregister`,
+`PdfEdit.registerShapeType / unregisterType / knownType`, `annot/common.unregisterTool`, `annot/place.placeObjects`,
+`help-ui.addSection / removeSection`, événements de bus `doc-opened` / `doc-closed` (app.js).
+- Démarrage : `ExtLoader.requestList()` (ext:loaded) au tout début de `init` (en parallèle), `loadAll` après les modules du cœur, avant
+  `FavUI.initFavorites` et `getInitialFiles` ; une extension à la fois (ordre stable du ruban) ; styles (`<link>`), `import()` de l'entrée,
+  `activate(api)` (10 s au plus). Erreur (version d'API, style, import, `activate` absent / qui lève / trop long) : TOUT ce que l'extension
+  a enregistré est retiré (commandes, boutons, groupes, outils, types d'objets, champs, correctifs, événements, rubriques d'aide, styles),
+  statut `error` + raison dans `ExtLoader.state`, un toast, le reste démarre. `deactivate` n'est jamais appelé (pas de déchargement à chaud).
+- Noms imposés : types d'objets et outils `ext:<id>:<nom>` (nom court accepté et préfixé ; un outil porte le nom du type qu'il crée :
+  réglages de l'outil = valeurs par défaut du type au panneau Propriétés) ; commandes, groupes, rubriques `ext-<id>-<nom>` ; bouton d'un
+  outil : `tool-<outil>` ; extension INTÉGRÉE seulement : `legacy.types` tels quels, `legacy.commands` (« tst-* » = préfixe).
+- Permissions (sinon exception « permission « x » non déclarée dans le manifeste ») : `commands` ou `ribbon` pour commands.register ;
+  `ribbon` ; `tools` ; `objects` ; `events` ; `document.read` (ou `document.write`) pour active / edits / measure ; `document.write` pour
+  add / update ; `settings` ; `help`. `ui.toast` / `ui.ask` sans permission. `panels` : NON livré (lot ultérieur, inutile aux tampons).
+- `commands.register(id, fn(btn), { state(doc) → { active, disabled } })` → identifiant complet ; une commande sans état est grisée sans
+  document. `ribbon.addGroup(tab, { label, id, layout: 'stack' })` (fin d'onglet, avant les favoris) ; `ribbon.addButton({ tab, group,
+  after, cmd, label, icon, title, size, menu, pressable, hidden })` : group = identifiant d'un groupe de l'extension ou LIBELLÉ d'un groupe
+  existant, after = data-cmd, icon = nom Lucide livré, `orical-ext://<id>/…` ou `data:image` svg / png, size big | small, hidden = conteneur
+  caché `#ext-cmds-<id>-<tab>` (commande épinglable en favori) ; `ribbon.refresh()`. Onglets : home, annotate, pages, document, forms,
+  measure, view.
+- `tools.register(nom, libellé, { down, move?, cancel?, finish?, escape?, keepSelection? })` (= registerTool, gestionnaires isolés par
+  try / catch) ; `tools.registerPlace(nom, { label, create(pt, { page, rotation, defaults, measure }) → objet(s) })` : pose par clic, une
+  étape, objets vérifiés (type de l'extension, page existante).
+- `objects.register(nom, { label, primitives(o, measure, ctx), defaults?(), kind: 'frame' (seul genre en v1 : cx, cy, w, h, rot), solid?,
+  aspectLocked?, noRotate?, bounds?, hit? })` : Shapes (cadre / plein / proportions) + écriture par les MÊMES primitives
+  (registerShapeType). Primitives qui lèvent ou ne renvoient pas une liste : cadre barré rouge (écran ET PDF : jamais de perte silencieuse)
+  + un toast. `objects.fields(type, ['color' | 'opacity' | 'width' | 'dash' | 'fill' | { k, label, kind, options, min, max, step, def,
+  empty, when, get, group }])` (clés id / type / page refusées ; listes du cœur jamais mutées : nouveau tableau) ; `objects.patch(type,
+  fn(copie, clé, valeur, measure) → clés | null)` (= propPatch ; id / type / page retirés du résultat).
+- `events.on(nom, fn) → off` : documentOpened / documentClosed / toolChanged ({ doc, tool }) / editAdded ({ doc, edit }) / editsChanged /
+  scaleChanged ({ doc, measure } : signature des échelles de page et de bloc comparée à chaque doc-changed, donc aussi après annuler).
+  Charges utiles = copies ; `doc` = résumé { id, name, page, pageCount, tool, selection, dirty } (jamais l'objet interne).
+- `document.active() / edits({ type }) / measure()` : copies ; `document.add(objet | liste)` (une étape, renvoie les ids) et
+  `update(ids, fn(copie) → clés)` (une étape) : objets de l'extension seulement. `settings.get() / set(patch)` : IPC ext:settings-*
+  (sous `ext.<id>`). `help.addTopic({ id, title, html })` : rubrique `ext-<id>-<id>` après celles du cœur. L'objet `api` est gelé.
+- Test : `test-ext-api-ui` (39 ; extensions signées par clé éphémère préinstallées dans le profil de test, revérifiées au démarrage).
+
 ## 4. Objets d'une extension dans les documents
 
 Type `ext:<id>:<nom>`. Vérifications :
@@ -187,8 +227,8 @@ vérification retirée ; `ORICALPDF_SRC` de test:packaged adapté) ; test-tech-s
 
 | Lot | Contenu | Fichiers | Tests ajoutés | Estimation |
 |---|---|---|---|---|
-| 1 | Manifeste (pur), trousseau, Entitlements, ext-main (découverte, signature, empreintes, compatibilité, droit, protocole, staging, stratégie), IPC `ext:list / install / set-enabled / remove / settings`, ext-keygen, ext-pack, fflate copié dans vendor | `src/ext-manifest.js` (UMD), `src/ext-keys.js`, `entitlements.js`, `ext-main.js`, main.js, preload.js, app-info.js (si § 2), copy-vendor, package.json (`build.files`, scripts), `.gitignore`, THIRD_PARTY_LICENSES | `test-ext-manifest` (pur : noms, chemins, versions, droits), `test-ext-pack` (aller-retour ; signature fausse, fichier modifié / ajouté / manquant, mauvaise clé, `..`, `\`, doublon de casse, bombe, mauvaise `apiVersion` / `minAppVersion`, payante sans droit ⇒ non chargée), `test-ext-main` (sous Electron : Ed25519 natif, protocole : fichier servi, hors liste ⇒ 404, `..` ⇒ 404, modifié après installation ⇒ 404, extension inactive ⇒ 404, compteur réseau 0) | 2 j |
-| 2 | Registre `commands.js`, `ext-api.js`, chargement dans `init`, injection dans le ruban, poseurs, types, champs, événements, document, réglages, aide ; extension de test signée par clé éphémère | app.js, commands.js, ext-api.js, ext-loader.js, annot/common, events, place, props-model, pdf-edit (`registerShapeType`), index.html (CSP), ui.js | `test-ext-api-ui` (bouton ajouté, commande, outil, objet posé / enregistré / relu, réglages `ext.<id>`, extension en erreur isolée, CSP : `orical-ext:` d'une extension non chargée refusé) ; test-click-ui, test-ribbon-layout-ui | 2,5 j |
+| 1 (FAIT) | Manifeste (pur), trousseau, Entitlements, ext-main (découverte, signature, empreintes, compatibilité, droit, protocole, staging, stratégie), IPC `ext:list / install / set-enabled / remove / settings`, ext-keygen, ext-pack, fflate copié dans vendor | `src/ext-manifest.js` (UMD), `src/ext-keys.js`, `entitlements.js`, `ext-main.js`, main.js, preload.js, app-info.js (si § 2), copy-vendor, package.json (`build.files`, scripts), `.gitignore`, THIRD_PARTY_LICENSES | `test-ext-manifest` (pur : noms, chemins, versions, droits), `test-ext-pack` (aller-retour ; signature fausse, fichier modifié / ajouté / manquant, mauvaise clé, `..`, `\`, doublon de casse, bombe, mauvaise `apiVersion` / `minAppVersion`, payante sans droit ⇒ non chargée), `test-ext-main` (sous Electron : Ed25519 natif, protocole : fichier servi, hors liste ⇒ 404, `..` ⇒ 404, modifié après installation ⇒ 404, extension inactive ⇒ 404, compteur réseau 0) | 2 j |
+| 2 (FAIT) | Registre `commands.js`, `ext-api.js`, chargement dans `init`, injection dans le ruban, poseurs, types, champs, événements, document, réglages, aide ; extension de test signée par clé éphémère | app.js, commands.js, ext-api.js, ext-loader.js, annot/common, events, place, props-model, pdf-edit (`registerShapeType`), index.html (CSP), ui.js | `test-ext-api-ui` (bouton ajouté, commande, outil, objet posé / enregistré / relu, réglages `ext.<id>`, extension en erreur isolée, CSP : `orical-ext:` d'une extension non chargée refusé) ; test-click-ui, test-ribbon-layout-ui | 2,5 j |
 | 2b | Apparence figée, repli `ext:*`, état v3 conditionnel, retouches | pdf-edit, shapes, editable-state, editable-pdf, retouches, props, schéma v3 | `test-ext-frozen` (écrit avec l'extension, relu sans : rendu identique au pixel, réenregistrable, verrouillé ; v2 inchangé sans objet d'extension ; Orical ≤ 1.6 simulé ⇒ version inconnue), test-format-v2, test-retouches | 1,5 j |
 | 3 | Réglages > Extensions (liste, version, statut : active / désactivée / droit manquant / incompatible / en erreur / intégrée ; Installer depuis un fichier… ; Désactiver ; Supprimer ; Redémarrer), stratégie, aide | ext-ui.js, index.html, help-content, NOTES-INFORMATIQUE, POLITIQUE, README | `test-ext-ui` ; test-click-ui, test-props-layout-ui, test-help-ui | 1,5 j |
 | 4 | Tampons techniques en extension intégrée, empaquetage, test:packaged | `extensions/tech-stamps/*`, fichiers du § 7, package.json (build), scripts/test-packaged.js | test-tech-stamps et test-tech-stamps-ui identiques (chemin adapté) ; test:packaged : extension intégrée chargée (dépaquetée, installée) | 2 j |

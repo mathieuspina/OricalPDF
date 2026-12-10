@@ -41,6 +41,8 @@
   // ---- registre des types ----
   const types = {};
   function registerType(name, handler) { types[name] = handler; }
+  const unregisterType = (name) => { delete types[name]; };
+  const knownType = (name) => Object.prototype.hasOwnProperty.call(types, name);
 
   // Dessine une liste de primitives (voir Shapes.primitives) sur la page.
   function drawPrimitives(ctx, prims) {
@@ -97,6 +99,8 @@
   }
 
   const drawShape = (ctx, e) => drawPrimitives(ctx, Shapes.primitives(e, ctx.measure, ctx.mctx));
+  // Type dessiné par ses primitives (aperçu = écriture), ex. objets d'une extension (ext:<id>:<nom>, voir src/js/ext-api.js)
+  const registerShapeType = (name) => registerType(name, { draw: drawShape });
 
   registerType('add', { draw: drawShape });
   registerType('replace', {
@@ -336,5 +340,5 @@
     return { x, y: y - 0.25 * size, w: itemWidth + 1, h: 1.15 * size };
   }
 
-  return { applyEdits, registerType, sanitizeWinAnsi, coverFor, drawPrimitives };
+  return { applyEdits, registerType, registerShapeType, unregisterType, knownType, sanitizeWinAnsi, coverFor, drawPrimitives };
 });
