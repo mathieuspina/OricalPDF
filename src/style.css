@@ -185,7 +185,9 @@ body[data-anim=full] .welcome-bg { animation: spin-slow 120s linear infinite; }
 .welcome-card { position: relative; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px; text-align: center; max-width: 560px; width: 100%; }
 .welcome-card h1 { margin: 6px 0 0; font-size: 32px; letter-spacing: .2px; }
 .welcome-card p { margin: 0; }
-.welcome-card button.primary { margin-top: 12px; font-size: 14px; padding: 12px 22px; }
+.welcome-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 12px; }
+.welcome-card button.primary, .welcome-card .welcome-actions button.secondary { font-size: 14px; padding: 12px 22px; }
+.welcome-actions button.secondary { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 #welcome-recents { width: 100%; margin-top: 22px; text-align: left; }
 .welcome-recents-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .welcome-recents-head h2 { margin: 0; font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .6px; }

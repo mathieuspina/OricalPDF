@@ -34,6 +34,11 @@ const bd = btn('tool-m-dist'), bc = btn('tool-m-dim');
 check('Distance et Cote : un seul bouton chacun, dans l\'onglet Mesure', bd.length === 1 && bc.length === 1 && where['tool-m-dist'].join() === 'Mesure' && where['tool-m-dim'].join() === 'Mesure', { bd, bc });
 check('Distance et Cote : libellés, icônes et infobulles distincts et explicites', bd[0] && bc[0] && bd[0].label === 'Distance' && bc[0].label === 'Cote' && bd[0].icon !== bc[0].icon &&
   /^Distance : mesure rapide directement sur le trait/.test(bd[0].title) && /^Cote : cote de plan décalée, avec flèches et traits d'attache/.test(bc[0].title), { bd, bc });
+// Nouveau PDF : un seul bouton, dans l'Accueil, juste avant « Ouvrir », icône file-plus, raccourci annoncé.
+const bn = btn('new');
+const home = after.home ? after.home.cmds : [];
+check('Nouveau : un seul bouton, onglet Accueil, juste avant « Ouvrir », icône file-plus, Ctrl+N dans l\'infobulle',
+  bn.length === 1 && (where.new || []).join() === 'Accueil' && home.indexOf('new') === home.indexOf('open') - 1 && bn[0].icon === 'file-plus' && bn[0].label === 'Nouveau' && /Ctrl\+N/.test(bn[0].title), { bn, home: home.slice(0, 4) });
 
 console.log('\nAvant → après (commandes qui changent d\'onglet) :');
 for (const [id, t] of Object.entries(before.tabs)) for (const c of t.cmds) {

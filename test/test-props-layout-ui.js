@@ -136,6 +136,9 @@ const TOOLS = [
     await c.click('#rtab-document'); await c.click('#rpanel-document [data-cmd=doc-ocr]'); await sleep(600);
     await overflow('boîte OCR', '#pgdlg');
     await c.click('#pgdlg-cancel'); await sleep(300);
+    await c.click('#rtab-home'); await c.click('#rpanel-home [data-cmd=new]'); await sleep(400);
+    await overflow('boîte « Nouveau PDF » (format, orientation, nombre de pages)', '#pgdlg');
+    await c.click('#pgdlg-cancel'); await sleep(300);
     await c.ev(`(()=>{document.getElementById('fldorder').hidden=false; document.getElementById('fldorder-list').innerHTML='<li role="option"><span class="fo-n">1</span><span class="fo-t">Nom_de_champ_tres_long_sans_espace_pour_tester_le_retour_a_la_ligne — champ texte</span><span class="fo-p muted">p. 12</span></li>'; return 1})()`); await sleep(150);
     await overflow('Formulaire : boîte « Ordre de tabulation » (nom très long)', '#fldorder .dialog');
     await c.ev(`(()=>{document.getElementById('fldorder').hidden=true; return 1})()`);

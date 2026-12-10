@@ -13,6 +13,7 @@ const values = {
   annotAngle: 0, // angle (degrés, sens anti-horaire, par rapport à l'affichage) des nouveaux textes, notes et légendes
   // accroches aux objets (osnap-ui.js) : modes (null = valeurs par défaut de OSnap.DEFAULTS), tolérance en pixels écran, Ortho (F8)
   osnap: null, osnapTol: 10, ortho: false,
+  newDoc: null, // Nouveau PDF : dernier choix { format, orient, count } (NewDoc.normalize ; null = A4 portrait, 1 page)
   palette: null, // 5 couleurs personnelles [r, g, b] (0..1) sous chaque choix de couleur ; null / illisible = couleurs de départ (Palette.normalize)
 };
 

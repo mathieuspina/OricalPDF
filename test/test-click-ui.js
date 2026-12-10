@@ -28,7 +28,10 @@ function check(name, cond, detail) {
     await sleep(800);
     console.log('1. Accueil (aucun document)');
     await view('accueil', '#topbar', 3);
-    await view('accueil, zone centrale', '#welcome', 1);
+    await view('accueil, zone centrale (Ouvrir, Nouveau PDF)', '#welcome', 2);
+    await c.click('#welcome-new'); await sleep(400);
+    await view('boîte « Nouveau PDF » (format, orientation, pages)', '#pgdlg', 6);
+    await c.click('#pgdlg-cancel'); await sleep(300);
 
     console.log('2. Document ouvert : chaque onglet du ruban');
     await c.click('#welcome-open'); await sleep(2500);

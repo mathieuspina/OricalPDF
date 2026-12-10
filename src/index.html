@@ -52,6 +52,7 @@
     <div role="tabpanel" id="rpanel-home" aria-labelledby="rtab-home" class="rpanel">
       <div class="rgroup" role="group" aria-label="Fichier">
         <div class="rgroup-body">
+          <button class="rbtn big" data-cmd="new" title="Nouveau PDF vierge : format, orientation et nombre de pages (Ctrl+N)"><span class="ico" data-icon="file-plus"></span><span class="lbl">Nouveau</span></button>
           <button class="rbtn big" data-cmd="open" title="Ouvrir un PDF (Ctrl+O)"><span class="ico" data-icon="folder-open"></span><span class="lbl">Ouvrir</span></button>
           <button class="rbtn big" data-cmd="recents" aria-haspopup="menu" aria-expanded="false" title="Fichiers récents"><span class="ico" data-icon="clock"></span><span class="lbl">Fichiers récents</span></button>
           <button class="rbtn big" data-cmd="print" title="Imprimer (Ctrl+P)"><span class="ico" data-icon="printer"></span><span class="lbl">Imprimer</span></button>
@@ -429,8 +430,11 @@
           <img src="assets/logo-orical-pdf.svg" alt="" width="96" height="96">
           <h1>Orical PDF</h1>
           <p class="muted">Lisez, annotez et modifiez vos PDF, hors ligne.</p>
-          <button id="welcome-open" class="primary"><span class="ico" data-icon="folder-open"></span>Ouvrir un PDF</button>
-          <p class="muted small">ou glissez un fichier ici — <kbd>Ctrl</kbd>+<kbd>O</kbd></p>
+          <div class="welcome-actions">
+            <button id="welcome-open" class="primary"><span class="ico" data-icon="folder-open"></span>Ouvrir un PDF</button>
+            <button id="welcome-new" class="secondary"><span class="ico" data-icon="file-plus"></span>Nouveau PDF</button>
+          </div>
+          <p class="muted small">ou glissez un fichier ici — <kbd>Ctrl</kbd>+<kbd>O</kbd> pour ouvrir, <kbd>Ctrl</kbd>+<kbd>N</kbd> pour un PDF vierge</p>
           <div id="welcome-recents" hidden>
             <div class="welcome-recents-head"><h2>Fichiers récents</h2><button id="recents-clear" class="link"><span class="ico" data-icon="trash-2"></span>Vider la liste</button></div>
             <ul id="recents-list"></ul>
@@ -1022,6 +1026,7 @@
   <script src="forms.js"></script>
   <script src="image-meta.js"></script>
   <script src="page-ops.js"></script>
+  <script src="new-doc.js"></script>
   <script src="fields.js"></script>
   <script src="fields-pdf.js"></script>
   <script src="outline.js"></script>

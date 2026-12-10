@@ -26,6 +26,7 @@ import * as FieldsUI from './fields-ui.js';
 import * as Help from './help-ui.js';
 import * as FieldsOrder from './fields-order.js';
 import * as Align from './align.js';
+import * as NewDocUI from './new-doc-ui.js';
 import { readSource } from './pdf-source.js';
 import { initPan } from './pan.js';
 import * as Print from './print-ui.js';
@@ -141,6 +142,30 @@ async function openMerged(name, bytes, stats) {
   } finally { done(); }
 }
 
+// Nouveau PDF vierge (Accueil > Nouveau, Ctrl+N, écran d'accueil) : onglet « Sans titre N » sans chemin, NON enregistré (comme une fusion :
+// « Enregistrer » ouvre « Enregistrer sous » avec « Sans titre.pdf », fermer pose la question, aucune entrée dans les récents avant l'écriture).
+async function newDocument() {
+  let r;
+  try { r = await NewDocUI.ask(); } catch (err) { console.error(err); toast('Le nouveau PDF n\'a pas pu être créé.'); return; }
+  if (!r) return;
+  const done = busy('Création…');
+  let doc = null;
+  try {
+    doc = DocModel.createDoc({ path: null, name: r.name, bytes: r.bytes });
+    doc.untitled = true;
+    doc.savedStateId = -1;
+    doc.dirty = true;
+    store.add(doc);
+    await V.openDocument(doc);
+    activate(doc);
+    bus.emit('doc-opened', doc);
+  } catch (err) {
+    console.error(err);
+    if (doc) { V.closeDocument(doc); store.close(doc.id); activate(active()); }
+    toast('Le nouveau PDF n\'a pas pu être ouvert.');
+  } finally { done(); }
+}
+
 async function openFromDialog() {
   const paths = await api.openDialog();
   if (paths.length) await openFiles(paths);
@@ -184,12 +209,12 @@ async function saveDoc(doc, o) {
     if (mode.editable) { Object.assign(exo, EditUI.exportOptions(doc, rep)); exo.editable.retouches = await RetouchesUI.compute(doc); } // retouches ifcplans embarquées (contrat § 9)
     // octets précalculés (optimisation) : aplatis ; en modifiable, recalculés avec les mêmes options (flux d'objets)
     const bytes = o && o.bytes && !mode.editable ? o.bytes : await V.exportBytes(doc, null, exo);
-    const r = await api.saveAs(bytes, g.name || doc.name, doc.path, g.forbid ? { forbid: g.forbid } : undefined);
+    const r = await api.saveAs(bytes, g.name || (doc.untitled && !doc.path ? window.NewDoc.SAVE_NAME : doc.name), doc.path, g.forbid ? { forbid: g.forbid } : undefined);
     if (r.refused) { toast('Un document caviardé ne peut pas remplacer le fichier d\'origine : enregistrez-le sous un autre nom.', 8000); return false; }
     if (!r.saved) return false;
     DocModel.markSaved(doc);
     doc.editable = !!(mode.editable && rep.written);
-    if (r.path && r.path.toLowerCase() !== (doc.path || '').toLowerCase()) { doc.path = r.path; doc.name = r.name; }
+    if (r.path && r.path.toLowerCase() !== (doc.path || '').toLowerCase()) { doc.path = r.path; doc.name = r.name; doc.untitled = false; }
     if (mode.forced) warns.unshift(EditUI.FORCED[mode.forced]);
     toast(`Enregistré${doc.editable ? ' (annotations modifiables)' : ''} : ${r.name}` + (warns.length ? ' — ' + warns[0] + (warns.length > 1 ? ` (+${warns.length - 1})` : '') : ''), warns.length ? 8000 : 4500);
     if (g.reopen && r.path) { done(); await reopenSaved(doc, r.path); }
@@ -294,7 +319,7 @@ function refreshRibbon() {
   const doc = active();
   document.querySelectorAll('#ribbon [data-cmd]').forEach((b) => {
     const c = b.dataset.cmd;
-    b.disabled = !doc && c !== 'open' && c !== 'recents' && c !== 'props' && c !== 'merge-open';
+    b.disabled = !doc && c !== 'new' && c !== 'open' && c !== 'recents' && c !== 'props' && c !== 'merge-open';
     const xs = Commands.stateOf(c, doc); // commande avec état propre (extensions) : { active, disabled }
     if (xs) { b.disabled = !!xs.disabled; if (b.hasAttribute('data-pressable')) b.setAttribute('aria-pressed', String(!!xs.active)); return; }
     const ps = Pages.ribbonState(c, doc);
@@ -439,6 +464,7 @@ function setToolActive(t) { const d = active(); if (d) A.setTool(d, t); }
 
 const { commands } = Commands; // registre partagé avec les extensions (src/js/commands.js)
 Object.assign(commands, {
+  new: newDocument,
   open: openFromDialog,
   'merge-open': () => Merge.open(),
   recents: (btn) => toggleRecentsMenu(btn),
@@ -544,6 +570,7 @@ async function loadRecents() {
 }
 
 $('welcome-open').addEventListener('click', openFromDialog);
+$('welcome-new').addEventListener('click', newDocument);
 $('recents-clear').addEventListener('click', async () => { await api.clearRecents(); await loadRecents(); });
 
 function toggleRecentsMenu(btn) {
@@ -657,7 +684,8 @@ document.addEventListener('keydown', async (e) => {
   const dialogOpen = !$('settings').hidden || !$('about').hidden || !$('winint').hidden || !$('recents-menu').hidden || !$('lib-menu').hidden;
   if (doc && !inField && !(e.key === 'Escape' && dialogOpen) && A.handleKey(doc, e)) { e.preventDefault(); return; }
 
-  if (ctrl && key === 'o') { e.preventDefault(); openFromDialog(); }
+  if (ctrl && key === 'n' && !e.shiftKey && !e.altKey) { e.preventDefault(); newDocument(); }
+  else if (ctrl && key === 'o') { e.preventDefault(); openFromDialog(); }
   else if (ctrl && key === 's') { e.preventDefault(); saveActive(); }
   else if (ctrl && key === 'p') { e.preventDefault(); if (doc) Print.openPrint(doc); }
   else if (ctrl && key === 'w') { e.preventDefault(); if (doc) closeTab(doc.id); }

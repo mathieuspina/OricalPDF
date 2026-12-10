@@ -7,11 +7,12 @@ const steps = (...l) => `<ol>${l.map((x) => `<li>${x}</li>`).join('')}</ol>`;
 const traps = (...l) => `<div class="help-traps"><strong>Pièges</strong><ul>${l.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
 
 export const SECTIONS = [
-  { id: 'demarrer', title: 'Ouvrir, enregistrer, onglets', html: `
+  { id: 'demarrer', title: 'Ouvrir, créer, enregistrer, onglets', html: `
 <p>Orical PDF ouvre plusieurs PDF dans des onglets. Tout ce que vous ajoutez (texte, formes, mesures, tampons…) reste modifiable tant que le
 document est ouvert. À l'enregistrement, vous choisissez : <strong>Modifiable</strong> (Orical PDF pourra le rééditer à la réouverture) ou
 <strong>Aplati</strong> (figé dans la page). Dans les deux cas, les autres lecteurs le voient comme le contenu de la page.</p>
 ${steps('Ouvrir : ' + K('Ctrl+O') + ', bouton « Ouvrir » de l\'onglet Accueil, glisser un PDF sur la fenêtre, ou la liste « Récents ».',
+    'Nouveau PDF vierge : ' + K('Ctrl+N') + ', bouton « Nouveau » de l\'onglet Accueil ou « Nouveau PDF » de l\'écran d\'accueil. Choisissez le format (A4 à A0, Lettre US), l\'orientation et le nombre de pages (1 à 100) ; le dernier choix est repris la fois suivante. L\'onglet s\'appelle « Sans titre 1 », « Sans titre 2 »… : le premier enregistrement demande où écrire le fichier (nom proposé « Sans titre.pdf »).',
     'Travailler : chaque modification est annulable (' + K('Ctrl+Z') + ' / ' + K('Ctrl+Y') + ').',
     'Enregistrer : ' + K('Ctrl+S') + ' remplace le fichier ; « Enregistrer sous » crée une copie (conseillé pour un plan envoyé à « Client Exemple »).',
     'Fermer l\'onglet : ' + K('Ctrl+W') + ' (une question est posée s\'il reste des modifications).')}
@@ -196,7 +197,7 @@ ${traps('Modifiable : toute personne qui ouvre le fichier avec Orical PDF peut d
 
   { id: 'raccourcis', title: 'Raccourcis clavier', html: `
 <table class="help-table"><thead><tr><th>Touches</th><th>Action</th></tr></thead><tbody>
-${[['F1', 'Aide'], ['Ctrl+O', 'Ouvrir'], ['Ctrl+S', 'Enregistrer'], ['Ctrl+P', 'Imprimer'], ['Ctrl+W', 'Fermer l\'onglet'], ['Ctrl+Tab', 'Onglet suivant (Maj : précédent)'],
+${[['F1', 'Aide'], ['Ctrl+N', 'Nouveau PDF vierge'], ['Ctrl+O', 'Ouvrir'], ['Ctrl+S', 'Enregistrer'], ['Ctrl+P', 'Imprimer'], ['Ctrl+W', 'Fermer l\'onglet'], ['Ctrl+Tab', 'Onglet suivant (Maj : précédent)'],
     ['Ctrl+F', 'Rechercher dans le document'], ['Ctrl+Z', 'Annuler'], ['Ctrl+Y', 'Rétablir (aussi Ctrl+Maj+Z)'], ['Ctrl++', 'Zoom avant'], ['Ctrl+-', 'Zoom arrière'],
     ['Ctrl+Maj++', 'Pivoter la page à droite'], ['Ctrl+Maj+-', 'Pivoter la page à gauche'], ['Ctrl+C', 'Copier (objets ou texte sélectionné)'], ['Ctrl+X', 'Couper les objets'],
     ['Ctrl+V', 'Coller (objets ou image du presse-papiers)'], ['Ctrl+D', 'Dupliquer les objets'], ['Ctrl+L', 'Verrouiller / déverrouiller la position des objets sélectionnés'], ['Ctrl+Maj+C', 'Copier le style d\'un texte, d\'une note ou d\'une légende'], ['Ctrl+Maj+V', 'Coller le style sur les textes sélectionnés'], ['Suppr', 'Supprimer les objets sélectionnés'], ['Flèches', 'Déplacer finement les objets sélectionnés'],
