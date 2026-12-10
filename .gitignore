@@ -32,3 +32,9 @@ build/eula.txt
 *.asar
 *.blockmap
 *.pdf
+
+# Extensions : paquets produits et clés (JAMAIS dans le dépôt)
+*.oricalext
+*.pem
+*.key
+dist-ext/

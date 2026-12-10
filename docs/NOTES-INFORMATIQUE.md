@@ -35,6 +35,10 @@ Version de référence : 1.6.0. Tout ce qui suit est vérifié dans la configura
     `HKCU\Software\Policies\Orical\OricalPDF`). Recherche automatique ET manuelle désactivées ; la case des Réglages est grisée avec la mention
     « Désactivée par votre administrateur ». Absence de clé = recherche autorisée (l'utilisateur peut la désactiver dans Réglages > Mises à jour).
     Exemple : `reg add "HKLM\Software\Policies\Orical\OricalPDF" /v DisableUpdateCheck /t REG_DWORD /d 1 /f`
+- **Extensions** (en préparation) : seules les extensions d'Orical, signées, s'installent, depuis un fichier local `.oricalext` (aucune
+  connexion réseau). Installées dans `%APPDATA%\Orical PDF\extensions`. Stratégie : valeur DWORD `DisableExtensions` = `1` sous la même
+  clé (HKLM ou HKCU) → installation refusée et extensions installées non chargées (les extensions intégrées à l'application restent).
+  Exemple : `reg add "HKLM\Software\Policies\Orical\OricalPDF" /v DisableExtensions /t REG_DWORD /d 1 /f`
 
 ## Emplacements
 

@@ -8,6 +8,7 @@ const AppInfo = require('./app-info.js');
 const WindowState = require('./src/window-state.js');
 const UserData = require('./src/user-data.js');
 const UpdateMain = require('./update-main.js');
+const ExtMain = require('./ext-main.js');
 
 // Nom affiché dans toutes les boîtes natives, et dossier de données stable (dev et version installée) : %APPDATA%\Orical PDF
 // (src/user-data.js). ORICALPDF_USER_DATA : dossier alternatif des tests automatisés.
@@ -16,6 +17,8 @@ app.setName('Orical PDF');
 // la barre des tâches affiche l'icône de l'exécutable (build/icon.ico) plutôt qu'un bouton à part (1.5.0).
 if (process.platform === 'win32') app.setAppUserModelId('com.orical.pdf');
 app.setPath('userData', UserData.resolve(process.env, app.getPath('appData'), path.join));
+// Extensions signées : schéma orical-ext:// déclaré AVANT « ready » (standard, sûr, CORS), servi par ext-main.js (fichiers locaux vérifiés)
+ExtMain.registerScheme(require('electron').protocol);
 
 const isDev = process.argv.includes('--dev');
 let win = null;
@@ -154,6 +157,7 @@ function createWindow() {
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   AppInfo.installNetGuard(require('electron').session.defaultSession); // fenêtres hors ligne : toute requête réseau est bloquée et comptée (recherche de mise à jour : update-main.js, autre session)
+  ExtMain.start(); // protocole orical-ext:// (fichiers d'extensions chargées seulement), nettoyage des installations interrompues
   pending = pdfsFromArgs(process.argv).concat(pending); // + fichiers d'un deuxième lancement arrivés avant que l'application soit prête
   createWindow();
 });
@@ -350,6 +354,8 @@ ipcMain.handle('app:net', () => AppInfo.netStats());
 // Recherche de mise à jour (processus principal seulement) : update:state / update:check / update:set / update:open
 UpdateMain.init({ app, electron: require('electron'), readSettings: () => readJson('settings.json', {}), writeSettings: (s) => writeJson('settings.json', s),
   isPrinting: () => PrintMain.active(), getWin: () => win });
+// Extensions signées (aucune connexion réseau) : ext:list / ext:loaded / ext:install / ext:set-enabled / ext:remove / ext:settings-get / ext:settings-set
+ExtMain.init({ app, electron: require('electron'), readSettings: () => readJson('settings.json', {}), writeSettings: (s) => writeJson('settings.json', s) });
 // Journal d'impression (sans nom de fichier, chemin ni contenu ; imprimantes masquées) : copié dans le presse-papiers et renvoyé.
 ipcMain.handle('app:print-log', () => {
   const text = PrintMain.readLog() || "Journal d'impression vide : aucune impression envoyée depuis la version 1.3.1.\n";

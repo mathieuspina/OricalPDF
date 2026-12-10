@@ -20,10 +20,13 @@ embarqué). Justification :
   maintenir (la sécurité vient de la signature, pas du conteneur).
 - fflate plutôt que yauzl : yauzl (MIT) a 2 dépendances (fd-slicer, buffer-crc32) ; fflate n'en a aucune, est déjà livré (licence déjà
   inventoriée) et son `filter` donne la taille décompressée déclarée de chaque entrée **avant** décompression (refus des « bombes »).
-- À vérifier au lot 1 : zip64 (archives > 4 Go). Sans zip64, limites v1 ci-dessous ; les gros modèles du pack IA seront traités dans son
-  propre lot (fichiers de ressources vérifiés par empreinte, livrés à part si besoin).
-- Signature : `crypto.verify(null, octets, cléPublique, signature)` natif (Ed25519), aucune dépendance. À vérifier au lot 1 **sous Electron**
-  (BoringSSL du processus principal), par un test lancé dans Electron comme test-print-caps.
+- zip64 (VÉRIFIÉ au lot 1, fflate 0.8.3) : lu correctement si l'archive a sa **fin de répertoire zip64** (EOCD64 : taille exacte d'une
+  entrée de 4,4 Go, 65 538 entrées) et par le lecteur en flux (`Unzip` : 4,4 Go décompressés à l'octet près en 5,8 s) ; SANS fin de
+  répertoire zip64, la taille d'une entrée > 4 Go est annoncée 0xFFFFFFFF → refusée par ext-verify (« paquet zip64 non pris en charge »).
+  **Pour les gros paquets (pack IA), ext-pack DEVRA écrire la fin de répertoire zip64** (fflate n'écrit pas le zip64) et la lecture passera
+  au lecteur en flux. En v1 (limites ci-dessous, ≤ 256 Mo), le zip64 n'est jamais nécessaire.
+- Signature : `crypto.verify(null, octets, cléPublique, signature)` natif (Ed25519), aucune dépendance. VÉRIFIÉ au lot 1 dans le processus
+  principal d'Electron 33.4.11 (Node 20.18.3) : signature faite par Node 24 vérifiée dans Electron et inversement, bit modifié refusé.
 
 Contenu de l'archive :
 ```
@@ -80,9 +83,12 @@ renommé, ancien supprimé). Échec à n'importe quelle étape = dossier tempora
   `script-src 'self' orical-ext:` ; `style-src 'self' orical-ext:` ; `img-src 'self' data: blob: orical-ext:`. Inchangés : `connect-src
   'self'`, `worker-src`, `font-src`, `default-src 'none'`, pas de `unsafe-eval`. Conséquence voulue : une extension ne peut pas `fetch`
   (ses données sont des modules JS) ni importer les modules `file://` du cœur (origine différente) : elle passe par la façade.
-- **installNetGuard** : `orical-ext:` n'est pas un réseau. Si `webRequest.onBeforeRequest` voit ces requêtes (à vérifier au lot 1), il
-  faudra ajouter `orical-ext` à la liste des schémas LOCAUX de app-info.js (seul écart à « installNetGuard inchangé » ; le compteur doit
-  rester à 0, vérifié par test). Aucune connexion réseau ajoutée.
+- **installNetGuard** : `orical-ext:` n'est pas un réseau, mais `webRequest.onBeforeRequest` VOIT ces requêtes (vérifié au lot 1) :
+  `orical-ext` est ajouté à la liste des schémas LOCAUX de app-info.js (décision de l'utilisateur du 2026-12-10, option A ; seul écart à
+  « installNetGuard inchangé »). Test : compteur à 0 avec des extensions chargées ; https toujours bloqué ET compté par la garde (CSP
+  contournée par CDP, `Page.setBypassCSP` + `Page.reload`, pour atteindre la garde). Aucune connexion réseau ajoutée.
+- Privilège `supportFetchAPI` NON accordé : `fetch('orical-ext://…')` échoue (en plus de `connect-src 'self'`) ; une extension lit ses
+  données par `import`. Chromium garde en mémoire l'échec d'un module pour la page : l'application appelle `ext:loaded` AVANT tout import.
 - Chargement : `import('orical-ext://<id>/<entry>')` depuis le rendu, styles par `<link rel="stylesheet">`.
 
 ## 3. Façade `src/js/ext-api.js` (apiVersion 1)

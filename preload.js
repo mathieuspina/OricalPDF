@@ -31,6 +31,14 @@ contextBridge.exposeInMainWorld('oricalpdf', {
   updateOpen: (kind) => ipcRenderer.invoke('update:open', kind), // 'download' | 'release' | 'sha256' ; adresse choisie et validée par le processus principal
   onUpdateAvailable: (cb) => ipcRenderer.on('update:available', (_e, info) => cb(info)),
   defaultApps: () => ipcRenderer.invoke('app:default-apps'),
+  // Extensions signées (ext-main.js ; fichier local seulement, aucune connexion réseau)
+  extList: () => ipcRenderer.invoke('ext:list'),
+  extLoaded: () => ipcRenderer.invoke('ext:loaded'),
+  extInstall: (file, opts) => ipcRenderer.invoke('ext:install', file, opts),
+  extSetEnabled: (id, on) => ipcRenderer.invoke('ext:set-enabled', id, on),
+  extRemove: (id) => ipcRenderer.invoke('ext:remove', id),
+  extSettingsGet: (id) => ipcRenderer.invoke('ext:settings-get', id),
+  extSettingsSet: (id, patch) => ipcRenderer.invoke('ext:settings-set', id, patch),
   setDirty: (v) => ipcRenderer.send('doc:dirty', v),
   onOpenFile: (cb) => ipcRenderer.on('open-file', (_e, p) => cb(p)),
   listRecents: () => ipcRenderer.invoke('recents:list'),

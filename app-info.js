@@ -1,6 +1,6 @@
 // Processus principal : garde réseau, informations « À propos » et diagnostic.
 //  - installNetGuard : toute requête http(s) / ws(s) / ftp de la session est BLOQUÉE et comptée (les fenêtres sont hors ligne ; ce
-//    compteur prouve qu'aucune donnée n'en part ; seule requête de l'application : update-main.js, processus principal, autre session). Seuls les schémas locaux (file, data, blob, devtools, chrome-extension) passent.
+//    compteur prouve qu'aucune donnée n'en part ; seule requête de l'application : update-main.js, processus principal, autre session). Seuls les schémas locaux (file, data, blob, devtools, chrome-extension, orical-ext) passent.
 //  - about : nom, version, date de build (build-info.json écrit par scripts/build-info.js avant electron-builder), licences tierces.
 //  - diagnostic : version, Windows, mémoire, écrans (résolution, mise à l'échelle), noms des imprimantes. AUCUN nom de fichier, chemin ni
 //    contenu de document ; le nom d'utilisateur Windows est masqué s'il apparaît dans un nom d'imprimante.
@@ -9,7 +9,9 @@ const os = require('os');
 const path = require('path');
 
 const net = { blocked: 0, schemes: {} };
-const LOCAL = /^(file|data|blob|devtools|chrome-extension|chrome|about):/i;
+// orical-ext : fichiers LOCAUX des extensions chargées (ext-main.js : liste signée, empreintes vérifiées), pas du réseau ; ajouté en lot 1 des
+// extensions (décision de l'utilisateur du 2026-12-10) : sans lui, chaque fichier d'extension serait bloqué et compté comme une requête réseau.
+const LOCAL = /^(file|data|blob|devtools|chrome-extension|chrome|about|orical-ext):/i;
 function installNetGuard(session) {
   session.webRequest.onBeforeRequest((d, cb) => {
     if (LOCAL.test(d.url)) { cb({}); return; }

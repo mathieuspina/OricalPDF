@@ -61,6 +61,11 @@ copyFile(path.join(inter, 'LICENSE'), path.join(vendor, 'fonts', 'LICENSE-Inter-
   fs.writeFileSync(path.join(out, "LICENSE-tessdata.txt"), "Donnees de langue Tesseract (tessdata_best, entiers), anglais et francais : licence Apache 2.0 (texte ci-dessous, identique a celui de tesseract.js-core). Paquets npm @tesseract.js-data/eng et fra (MIT pour emballage).\n\n" + fs.readFileSync(path.join(core, "LICENSE"), "utf8"));
 }
 
+// Lecture des paquets d'extension .oricalext dans le processus principal (ext-verify.js) : fflate (MIT, sans dépendance ; déjà livré par
+// @cantoo/pdf-lib, donc déjà dans l'inventaire des licences). node_modules n'est pas embarqué : copie dans vendor/fflate.
+for (const f of ['index.cjs', 'node-worker.cjs']) copyFile(path.join(nm, 'fflate', 'lib', f), path.join(vendor, 'fflate', f)); // index.cjs charge ./node-worker.cjs
+copyFile(path.join(nm, 'fflate', 'LICENSE'), path.join(vendor, 'fflate', 'LICENSE'));
+
 // Polices manuscrites des signatures tapées (OFL) : Caveat, Dancing Script, Homemade Apple
 for (const [pkg, files] of [['caveat', ['caveat-latin-700-normal.woff2']], ['dancing-script', ['dancing-script-latin-700-normal.woff2']], ['homemade-apple', ['homemade-apple-latin-400-normal.woff2']]]) {
   const dir = path.join(nm, '@fontsource', pkg);

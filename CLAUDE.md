@@ -12,7 +12,10 @@ antérieurs à cette décision restent SpinASoft, historique non réécrit. Cont
 Contraintes permanentes : licences permissives uniquement (jamais GPL/AGPL/LGPL), fenêtres (rendu) hors ligne : CSP stricte et installNetGuard
 INCHANGÉS ; seule connexion de l'application = recherche de mise à jour du processus principal vers orical.app, désactivable (1.4.0) ; les adresses
 github.com de la Release lues dans latest.json sont seulement OUVERTES dans le navigateur (shell.openExternal, après revalidation), jamais
-téléchargées par l'application ; interface en français,
+téléchargées par l'application ; installNetGuard laisse passer les schémas LOCAUX file / data / blob / devtools / chrome-extension / chrome /
+about / orical-ext (fichiers d'extensions chargées, vérifiés ; ajouté le 2026-12-10, décision de l'utilisateur) ; EXTENSIONS : signées
+Ed25519 par Orical seulement (intégrées : confiance par l'emplacement dans app.asar), installation depuis un fichier local, CLÉ PRIVÉE
+JAMAIS dans le dépôt (ni clé de test : paires éphémères) ; interface en français,
 annotations « figées » à l'enregistrement (aperçu et écriture partagent la même géométrie), outils persistants, panneaux flottants.
 Protocole : un lot / une sous-étape à la fois, rapport court au format habituel (fait / tests / non testé / choix / limites / checklist manuelle /
 commits), puis ATTENDRE le « go » de l'utilisateur. Ne jamais prétendre avoir testé ce qui ne l'a pas été.
@@ -72,7 +75,16 @@ SHA-256 » (masqué sans sha256), « Détails » masqué sans notes, plus d'empr
 2026 » (empreinte de test-public mise à jour volontairement) ; EULA inchangé. Tests : propriétaire FICTIF « exemple-org ».
 (4) EXTENSIONS SIGNÉES : LOT 0 (étude) = docs/EXTENSIONS.md (format .oricalext ZIP + fflate, Ed25519 natif, protocole orical-ext://, façade
 ext-api.js, apparence figée des objets ext:* et état v3 conditionnel, clés hors dépôt, migration des tampons techniques, lots 1 à 4, questions Q1-Q9) ;
-réponses Q1-Q9 consignées dans le document (§ Décisions) ; lot 1 en cours.
+réponses Q1-Q9 consignées dans le document (§ Décisions). LOT 1 FAIT : hypothèses vérifiées (Ed25519 dans le
+main d'Electron 33 ; webRequest VOIT orical-ext → ajouté à LOCAL de app-info.js ; zip64 fflate lu seulement avec EOCD64 ; module ES
+orical-ext:// depuis file:// avec CORS). src/ext-manifest.js (pur), ext-verify.js (readPackage, verifyDir, fileIn), ext-main.js
+(découverte, statuts active / disabled / entitlement / incompatible / invalid / policy, install staging + bascule, rétrogradation =
+needConfirm, protocole orical-ext:// : extensions CHARGÉES par ext:loaded, liste blanche manifest.files, empreinte à chaque lecture),
+entitlements.js, src/ext-keys.js (trousseau de production VIDE), scripts/ext-keygen.js + ext-pack.js (clé hors dépôt, support absent =
+code 2), vendor/fflate (index.cjs + node-worker.cjs), CSP index.html (orical-ext: dans script / style / img), preload ext*. Variables de test
+(mode test seulement) : ORICALPDF_TEST_EXT_PUBKEY (« keyId:base64 »), ORICALPDF_TEST_ENTITLEMENTS, ORICALPDF_TEST_EXT_BUILTIN,
+ORICALPDF_TEST_POLICY_KEY. PIÈGE : Chromium garde l'échec d'un import pour la page (ext:loaded AVANT tout import) ; Page.setBypassCSP ne
+vaut qu'après Page.reload.
 POSTE (2026-12-10) : node_modules absent au départ (`NODE_OPTIONS=--use-system-ca npm ci`, aucun fichier suivi modifié) ; aucune identité
 locale → `git config --local user.name OricalPDF` + adresse masquée ; pas de fichier de motifs privés (scan avec un fichier minimal hors dépôt).
 Version : 1.6.0 (2026-12-03) : branche `orical-cotes-accroches-blocs` fusionnée en avance rapide dans main, commit « release: 1.6.0 »,
@@ -465,5 +477,7 @@ Pièges : tests de pointeur dans la zone visible de la page (coordonnées en poi
 | cote toujours alignée : measure-ui (dimObject, plus de tool.key), dimension-ui (Orientation ancienne → alignée, propPatch), dimension.js (create = aligned) | test-dimension (47), test-dimension-ui (34), test-measure-rotate-ui (11), test-measure-ui (35), test-props-layout-ui (101), test-help-ui (29), test-ribbon (6), test-format-v2 (32) | bca201c |
 | échelle propre des mesures : measure (SCALED, scaleAtPose, freezeForPages, freezeForBloc, applyScaleChange), measure-ui (poseScale, applyScale en une étape, note), measure-scale-ui (champ Échelle), props (options fonction, f.set) | test-measure, test-format-v2 (36), test-retouches (26), test-dimension-ui (51 : pose, page 1:50, Ctrl+Z / Y, champ, Ctrl+D, copier-coller vers la page 2), test-measure-ui (36, adapté), test-blocs-ui (24), test-props-layout-ui (101), test-help-ui (29), test-measure-rotate-ui (11) | (voir git log) |
 | latest.json au format réel : update-check (parse, safeReleaseUrl, downloadKind), update-main (isPortable, open(kind), diagnostic), update-ui / index.html / style.css (liens), preload (updateOpen(kind)), make-latest-json, aide, politique (empreinte), RELEASING § 9, NOTES-INFORMATIQUE | test-update-check (120), test-update-ui (52), test-release (31), test-public (23), test-help-ui, test-click-ui (41), test-props-layout-ui (101) | (voir git log) |
+| extensions lot 1 : ext-manifest (pur), ext-verify, scripts ext-pack / ext-keygen, entitlements | test-ext-manifest (53), test-ext-pack (53) | (voir git log) |
+| extensions lot 1 : ext-main (protocole, install, statuts, stratégie), main.js, preload, app-info (LOCAL + orical-ext), CSP | test-ext-main-ui (37), test-app-info, test-quit | (voir git log) |
 | publication 1.4.0 (main en avance rapide, tag v1.4.0, Release Latest, SHA256SUMS, latest.json produit) | suite complète 75 / 75 sur 01ae414 ; test:packaged n°1 (séries + 2 cycles verts ; profil réel modifié par une impression RÉELLE de l'utilisateur pendant le test) et n°2 (séries vertes, profil inchangé ; cycle 1 : installeur planté 2 fois, publication décidée par l'utilisateur) ; test:update 20 / 20 ; scan arbre / historique / installeur propre ; empreintes du brouillon et des adresses publiques vérifiées | 01ae414, tag v1.4.0 |
 | publication 1.2.1 (tag, Release, SHA256SUMS) ; package-lock resynchronisé entre les deux copies, icônes lucide 1.77.0 | suite complète, test:packaged, scan complet (arbre, historique, installeur extrait) ; après resynchronisation : npm test, licences, test-help-ui, test-ribbon-layout-ui, test-ocr-ui | 6716621 ; resynchronisation (voir git log) |
