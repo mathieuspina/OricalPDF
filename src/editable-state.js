@@ -105,6 +105,8 @@
     const o = scaleOut(sc);
     return o ? { mmPerPt: o.mmPerPt, source: o.source, ratio: Number.isFinite(o.ratio) ? o.ratio : null } : null;
   }
+  // Position verrouillée : `locked: true` seulement (toute autre valeur = absent, donc déverrouillé). Un ancien Orical l'ignore.
+  const lockOut = (x) => { if (x.locked !== true) delete x.locked; return x; };
   const isDim = (e) => e && e.type === 'm-dim' && Array.isArray(e.points) && e.points.length >= 2 && isPt(e.points[0]) && isPt(e.points[1]);
 
   // État à écrire (v2) : edits = objets écrits (déjà filtrés, pages à partir de 0 en mémoire), pages = nombre de pages écrites,
@@ -113,7 +115,7 @@
     const m = o.measure || {};
     const scales = {};
     for (const [k, sc] of Object.entries(m.scales || {})) { const s2 = scaleOut(sc); if (s2 && Number.isInteger(+k)) scales[String(+k + 1)] = s2; }
-    const edits = (o.edits || []).map((e) => { const x = isDim(e) ? dimOut(e) : clone(e); x.page = e.page + 1; return x; });
+    const edits = (o.edits || []).map((e) => { const x = lockOut(isDim(e) ? dimOut(e) : clone(e)); x.page = e.page + 1; return x; });
     const blocs = (o.blocs || []).map((b) => { const x = clone(b); x.page = b.page + 1; if (x.scale !== undefined) x.scale = scaleOut(x.scale); return x; });
     return {
       v: VERSION, app: 'Orical PDF', pages: o.pages, edits, blocs, nextId: o.nextId || 1 + Math.max(0, ...(o.edits || []).map((e) => e.id || 0)),
@@ -157,7 +159,7 @@
     out.edits = s.edits.map((e) => {
       let x = Object.assign({}, e, { page: e.page - base });
       if (isDim(x) || (s.v === 2 && x.type === 'm-dim' && isPt(x.p1) && isPt(x.p2))) x = s.v === 2 ? dimIn(x) : dimFromV1(x);
-      return x;
+      return lockOut(x);
     });
     out.blocs = blocs.map((b) => { const x = Object.assign(clone(b), { page: b.page - base }); if (x.scale) x.scale = scaleIn(x.scale); return x; });
     out.retouches = s.v === 2 && s.retouches && typeof s.retouches === 'object' ? s.retouches : null;

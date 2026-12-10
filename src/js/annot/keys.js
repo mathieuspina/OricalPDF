@@ -1,4 +1,4 @@
-// Clavier des annotations.
+// Clavier des annotations (Ctrl+L : verrouiller / déverrouiller la position des objets sélectionnés).
 // (Découpé de annotate.js : voir src/js/annotate.js pour l'API publique.)
 import { bus, store } from '../ui.js';
 import * as V from '../viewer.js';
@@ -10,6 +10,7 @@ import { extTools, rt } from './common.js';
 import { finishPoly } from './drag.js';
 import { cancelPending, setTool } from './events.js';
 import { clearSelection } from './select.js';
+import { toggleLock } from './lock.js';
 
 // ----------------------------------------------------------------------------- clavier
 // Renvoie true si la touche a été traitée.
@@ -30,6 +31,7 @@ export function handleKey(doc, e) {
   const ctrl = e.ctrlKey || e.metaKey;
   const k = e.key.toLowerCase();
   if (ctrl && k === 'd') { duplicateSelection(doc); return true; }
+  if (ctrl && k === 'l' && !e.shiftKey && doc.selection.length) { toggleLock(doc); return true; } // verrouiller / déverrouiller la position
   if (ctrl && k === 'c' && doc.selection.length && !window.getSelection().toString()) { copySelection(doc); return true; }
   if (ctrl && k === 'x' && doc.selection.length) { cutSelection(doc); return true; }
   if (ctrl && k === 'v' && hasClipboard()) { paste(doc); return true; }

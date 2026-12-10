@@ -1,11 +1,11 @@
 // Gestes de souris : déplacement, poignées, lasso, création de formes, polygones, crayon, gomme.
 // (Découpé de annotate.js : voir src/js/annotate.js pour l'API publique.)
-import { bus, store } from '../ui.js';
+import { bus, store, toast } from '../ui.js';
 import * as V from '../viewer.js';
 import * as Settings from '../settings.js';
 
 const { DocModel, PdfEdit, Shapes, PDFLib, TextInfo } = window;
-import { clone, defaultsOf, hooks, isTextType, localXY, measure, pdfPoint, rt, scaleOf, toPx } from './common.js';
+import { LOCKED_MSG, clone, defaultsOf, hooks, isLocked, isTextType, localXY, measure, pdfPoint, rt, scaleOf, toPx } from './common.js';
 import { afterCreate, renderAll, renderPage, setTmp } from './render.js';
 import { changed, hitObject, renderSelection } from './select.js';
 import { editExisting } from './texted.js';
@@ -30,7 +30,8 @@ export function startMove(doc, rec, hit, ev, temp) {
     doc.selection = [hit.id];
     renderAll(doc); bus.emit('doc-changed', doc);
   }
-  const ids = doc.selection.filter((id) => { const e = DocModel.getEdit(doc, id); return e && e.page === rec.index; });
+  // Objets verrouillés : sélectionnés, jamais déplacés (sélection mixte : seuls les autres bougent).
+  const ids = doc.selection.filter((id) => { const e = DocModel.getEdit(doc, id); return e && e.page === rec.index && !isLocked(e); });
   const origs = new Map(ids.map((id) => [id, clone(DocModel.getEdit(doc, id))]));
   const start = pdfPoint(rec, ev);
   const startPx = [ev.clientX, ev.clientY];
@@ -42,6 +43,7 @@ export function startMove(doc, rec, hit, ev, temp) {
 
   const move = (m) => {
     if (!moved && Math.hypot(m.clientX - startPx[0], m.clientY - startPx[1]) < 4) return;
+    if (!origs.size) { if (!moved) toast(LOCKED_MSG + '.', 2500); moved = true; return; } // tout est verrouillé : rien ne bouge
     moved = true;
     const p = rec.vp.convertToPdfPoint(m.clientX - rec.div.getBoundingClientRect().left, m.clientY - rec.div.getBoundingClientRect().top);
     let dx = p[0] - start[0], dy = p[1] - start[1];
@@ -60,6 +62,8 @@ export function startMove(doc, rec, hit, ev, temp) {
     if (moved && pv.size) {
       DocModel.updateEdits(doc, [...pv.keys()], (e) => pv.get(e.id));
       changed(doc);
+    } else if (moved) {
+      renderPage(doc, rec); // geste sur des objets verrouillés seulement
     } else {
       renderPage(doc, rec);
       const only = doc.selection.length === 1 ? DocModel.getEdit(doc, doc.selection[0]) : null;
@@ -104,6 +108,7 @@ export const snapAngle = (dx, dy) => { const a = Math.round(Math.atan2(dy, dx) /
 export function startHandleDrag(doc, rec, handle, ev) {
   const r = rt(doc);
   const id = doc.selection[0];
+  if (isLocked(DocModel.getEdit(doc, id))) { toast(LOCKED_MSG + '.', 2500); return; }
   const orig = clone(DocModel.getEdit(doc, id));
   const kind = Shapes.kindOf(orig);
   const b0 = Shapes.bounds(orig, measure);
@@ -344,12 +349,13 @@ export function startPen(doc, rec, ev) {
 // ---- gomme d'objet
 export function startErase(doc, rec, ev) {
   const r = rt(doc);
-  let started = false;
+  let started = false, warned = false;
   const eraseAt = (e2) => {
     const rect = rec.div.getBoundingClientRect();
     const pt = rec.vp.convertToPdfPoint(e2.clientX - rect.left, e2.clientY - rect.top);
     const hit = hitObject(doc, rec, pt);
     if (!hit) return;
+    if (isLocked(hit)) { if (!warned) { warned = true; toast(LOCKED_MSG + '.', 2500); } return; } // objet verrouillé : jamais gommé
     if (!started) { started = true; DocModel.commit(doc, (d) => { d.edits = d.edits.filter((e) => e.id !== hit.id); }); }
     else doc.edits = doc.edits.filter((e) => e.id !== hit.id); // même étape d'historique pour tout le geste
     doc.selection = doc.selection.filter((i) => i !== hit.id);

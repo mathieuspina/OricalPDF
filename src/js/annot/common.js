@@ -42,6 +42,11 @@ export function textAngle(viewRotation) {
   const extra = Number.isFinite(a) ? Math.round(a) : 0;
   return ((((viewRotation || 0) + extra) % 360) + 360) % 360;
 }
+// Position verrouillée (champ `locked: true` de l'objet ; absent = déverrouillé) : l'objet reste sélectionnable et ses propriétés modifiables,
+// mais il ne bouge pas (souris, flèches, alignement), n'a pas de poignées et n'est supprimé ni par Suppr ni par la gomme. Jamais dessiné.
+export const isLocked = (e) => !!(e && e.locked === true);
+export const LOCKED_MSG = 'Objet verrouillé : déverrouillez-le d\'abord';
+export const unlockedCopy = (c) => { delete c.locked; return c; }; // copie (Ctrl+D, collage) : toujours déverrouillée
 export const isTextType = (t) => t === 'add' || t === 'note' || t === 'replace' || t === 'callout';
 // Crochets posés par d'autres modules (légende : aimantation de la pointe).
 // snapPoint(doc, rec, pt, ev, { from, exclude }) → point accroché ; snapEnd(doc) : fin d'un glisser (repère retiré) ;

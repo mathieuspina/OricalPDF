@@ -184,6 +184,7 @@ function render(doc, ctx) {
     body.append(p);
   }
   if (!body.children.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Aucun réglage pour cet objet.'; body.append(p); }
+  if (!ctx.virtual && !ctx.pending) body.append(...lockBlock(doc)); // verrouiller / déverrouiller la position (tous types)
   if (focus) { const el = body.querySelector(`[data-fkey="${CSS.escape(focus)}"]`); if (el) el.focus(); }
 }
 
@@ -203,6 +204,27 @@ function styleBlock(doc) {
     btn('prop-style-copy', 'Copier le style', 'Mémorise police, taille, gras, italique, souligné, couleurs, alignement, fond, bordure, ombre, opacité (pas le texte ni la position) (Ctrl+Maj+C)', TextStyleUI.copyStyle),
     btn('prop-style-paste', 'Coller le style', TextStyleUI.hasStyle() ? 'Applique le style copié aux objets texte sélectionnés, en une étape (Ctrl+Maj+V)' : 'Copiez d\'abord le style d\'un texte, d\'une note ou d\'une légende (Ctrl+Maj+C)', TextStyleUI.pasteStyle, !TextStyleUI.hasStyle()),
   );
+  return [h, d];
+}
+
+// Rubrique « Position » : cadenas qui verrouille (ou déverrouille, si tous le sont) la position des objets sélectionnés, en une étape (Ctrl+L).
+function lockBlock(doc) {
+  const h = document.createElement('h3');
+  h.textContent = 'Position';
+  const d = document.createElement('div');
+  d.className = 'prop-lock';
+  const locked = A.lockState(doc) === 'locked';
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'secondary'; b.id = 'prop-lock';
+  b.setAttribute('aria-pressed', String(locked));
+  b.title = locked
+    ? 'Rend la position modifiable : déplacement, poignées et suppression à nouveau permis (Ctrl+L)'
+    : 'Empêche de déplacer, redimensionner, tourner ou supprimer l\'objet ; ses propriétés restent modifiables (Ctrl+L)';
+  const ic = document.createElement('span');
+  ic.className = 'ico'; ic.dataset.icon = locked ? 'lock-open' : 'lock'; ic.setAttribute('aria-hidden', 'true');
+  b.append(ic, document.createTextNode(locked ? 'Déverrouiller' : 'Verrouiller la position'));
+  b.addEventListener('click', () => { A.toggleLock(doc); refresh(); });
+  d.append(b);
   return [h, d];
 }
 

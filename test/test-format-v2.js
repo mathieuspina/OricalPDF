@@ -85,6 +85,7 @@ function extraRet(f) {
   const cal = Object.assign(Shapes.defaultsFor('callout') || {}, { type: 'callout', page: 0, x: 200, y: 650, tip: [150, 600], text: 'CC1', stableId: 'BUL:CC1:x10.0:y20.0', blocId: 'D3' });
   const rect = Object.assign(Shapes.defaultsFor('rect'), { type: 'rect', page: 1, cx: 500, cy: 300, w: 80, h: 40, rot: 0 });
   const edits = num([dimH, dimA, cal, rect]);
+  edits[1].locked = true; edits[3].locked = true; // position verrouillée (cote et rectangle)
   const blocs = [{ id: 'D3', sourceId: 'DET:recouvrement-toles:porte:F1', page: 0, bbox: [100, 450, 400, 700], label: 'Détail 3', kind: 'detail', scale: Measure.scaleFromRatio(5), xobject: 'Fm0', origin: [100, 450] },
     { id: 'CART-1', page: 1, bbox: [600, 20, 820, 120], label: 'Cartouche', kind: 'cartouche' }];
   const ret = Retouches.build({ pdf: '0000-00_Plans.pdf', hash: 'ab'.repeat(32), pages: 2, ops: Retouches.diff({ edits: [], blocs: [] }, { edits, blocs }), affaire: '0000-00' });
@@ -97,6 +98,9 @@ function extraRet(f) {
   const raw = await rawState(out);
   const st = raw.json;
   check('flux d\'état : /V 2 et v = 2', String(raw.V) === '2' && st.v === 2, String(raw.V));
+  check('position verrouillée écrite : locked: true sur la cote et le rectangle seulement', st.edits.map((e) => e.locked === true).join() === 'false,true,false,true' && st.edits.filter((e) => 'locked' in e).length === 2, st.edits.map((e) => e.locked));
+  const relock = Retouches.diff({ edits, blocs }, { edits: edits.map((e) => { const c = clone(e); if (c.locked) delete c.locked; else c.locked = true; return c; }), blocs });
+  check('retouches : verrouiller / déverrouiller n\'est pas une retouche (aucune opération)', relock.length === 0, relock);
   const errs = vState(st);
   check('état écrit valide selon orical-pdf-state-v2.schema.json (retouches comprises, référence externe)', errs.length === 0, errs);
   check('contraintes hors schéma : points = [p1, p2], bbox ordonnées, pages ≤ pages, blocs uniques', extraState(st).length === 0, extraState(st));
@@ -123,6 +127,7 @@ function extraRet(f) {
   console.log('3. Les schémas refusent les cas invalides');
   const bad = (mut) => { const s = clone(st); mut(s); return vState(s).length > 0; };
   check('état : v = 3 refusé', bad((s) => { s.v = 3; }));
+  check('état : locked autre que true refusé (false, « oui »)', bad((s) => { s.edits[0].locked = false; }) && bad((s) => { s.edits[2].locked = 'oui'; }));
   check('état : cote sans orientation refusée', bad((s) => { delete s.edits.find((e) => e.type === 'm-dim').orientation; }));
   check('état : point à 3 coordonnées refusé', bad((s) => { s.edits.find((e) => e.type === 'm-dim').p1 = [1, 2, 3]; }));
   check('état : mmPerPt ≤ 0 refusé', bad((s) => { s.measure.scales['1'].mmPerPt = 0; }));

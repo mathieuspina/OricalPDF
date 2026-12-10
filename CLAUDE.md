@@ -101,6 +101,16 @@ src/js/palette-ui.js (Réglages, rubrique « Palette des annotations » #opt-pal
 coude ; bordure ↔ couleur commune cadre + flèche de la légende) ; src/js/text-style-ui.js (style en mémoire de session, tous onglets ;
 coller = DocModel.updateEdits = une étape) ; panneau : rubrique « Style » #prop-style-copy / #prop-style-paste ; app.js : Ctrl+Maj+C / V
 AVANT Ctrl+V (hors champ ; sans objet texte sélectionné, la touche suit son chemin habituel).
+(6) POSITION VERROUILLÉE (2026-12-10, retour d'un utilisateur, NON commité avant le « go ») : champ `locked: true` (absent = déverrouillé) sur TOUT objet ;
+src/js/annot/lock.js (lockState, toggleLock = DocModel.commit, une étape) ; common.js (isLocked, LOCKED_MSG, unlockedCopy) ; garde-fous : drag.startMove
+(seuls les non verrouillés bougent ; tout verrouillé = message), startHandleDrag, gomme (objet verrouillé jamais gommé, message), select.handlesOf
+(aucune poignée) + padlock (cadenas .sel-lock dans gSel, écran seulement), clipboard (Suppr / Ctrl+X : non verrouillés seulement + message ;
+flèches ; Ctrl+D et collage = copie déverrouillée), align.js (verrouillés immobiles ET référence s'il y en a ; tous verrouillés = refus), keys
+(Ctrl+L hors champ), texted (curseur 'default'), props.js rubrique « Position » #prop-lock (« Verrouiller la position » / « Déverrouiller »,
+aria-pressed). editable-state : lockOut à l'écriture ET à la lecture (seul true est gardé) ; schéma v2 `locked: {const: true}` ; contrat § champ
+`locked` ; retouches.js IGNORED += locked (pas une retouche). Pas de menu contextuel d'objet (aucun n'existe). NON couverts : blocs (déplacer /
+supprimer un bloc emporte ses objets verrouillés), extensions (ext-api updateEdits) : décision de l'utilisateur (laissés tels quels).
+measure-ui.addHole : trou refusé dans une surface verrouillée (même message).
 POSTE (2026-12-10) : node_modules absent au départ (`NODE_OPTIONS=--use-system-ca npm ci`, aucun fichier suivi modifié) ; aucune identité
 locale → `git config --local user.name OricalPDF` + adresse masquée ; pas de fichier de motifs privés (scan avec un fichier minimal hors dépôt).
 Version : 1.6.0 (2026-12-03) : branche `orical-cotes-accroches-blocs` fusionnée en avance rapide dans main, commit « release: 1.6.0 »,
@@ -497,6 +507,7 @@ Pièges : tests de pointeur dans la zone visible de la page (coordonnées en poi
 | extensions lot 1 : ext-main (protocole, install, statuts, stratégie), main.js, preload, app-info (LOCAL + orical-ext), CSP | test-ext-main-ui (37), test-app-info, test-quit | (voir git log) |
 | extensions lot 2 : commands, ext-api, ext-loader, app.js (registre, état, doc-opened / doc-closed, chargement), shapes / pdf-edit / annot common / place (crochets), help-ui (addSection) | test-ext-api-ui (39), test-ext-main-ui (38, adapté : la fenêtre recharge elle-même ext:loaded) ; suite complète verte (npm test, licences, test:ui 44 suites) | (voir git log) |
 | palette (pur), text-style (pur) | test-palette (30) | (voir git log) |
+| position verrouillée : lock.js, common, drag, select, clipboard, keys, texted, align, props, editable-state, schéma v2, retouches, aide | test-lock-ui (42), test-editable (58, § 8), test-format-v2 (39), test-retouches (26), test-props-layout-ui (117), test-annot-ui (66), test-fields-ui (50), test-dimension-ui (51), test-help-ui (29), test-callout-ui (47), test-public, test-rename, test-release | (non commité) |
 | palette-ui, text-style-ui, props (pastilles, rubrique Style), app.js (Ctrl+Maj+C / V), Réglages (Palette), aide, CHANGELOG | test-palette-ui (30), test-annot15-ui (31, § 9 adapté), test-props-layout-ui (117, § 1b ajouté), test-help-ui, test-click-ui, test-public, test-rename, test-release | (voir git log) |
 | publication 1.4.0 (main en avance rapide, tag v1.4.0, Release Latest, SHA256SUMS, latest.json produit) | suite complète 75 / 75 sur 01ae414 ; test:packaged n°1 (séries + 2 cycles verts ; profil réel modifié par une impression RÉELLE de l'utilisateur pendant le test) et n°2 (séries vertes, profil inchangé ; cycle 1 : installeur planté 2 fois, publication décidée par l'utilisateur) ; test:update 20 / 20 ; scan arbre / historique / installeur propre ; empreintes du brouillon et des adresses publiques vérifiées | 01ae414, tag v1.4.0 |
 | publication 1.2.1 (tag, Release, SHA256SUMS) ; package-lock resynchronisé entre les deux copies, icônes lucide 1.77.0 | suite complète, test:packaged, scan complet (arbre, historique, installeur extrait) ; après resynchronisation : npm test, licences, test-help-ui, test-ribbon-layout-ui, test-ocr-ui | 6716621 ; resynchronisation (voir git log) |

@@ -317,6 +317,10 @@ body[data-anim=none] *, body[data-anim=none] *::before, body[data-anim=none] *::
 .sel-group { fill: none; stroke: #FF4A4A; stroke-width: 1.5; }
 .sel-handle { fill: #fff; stroke: #FF4A4A; stroke-width: 1.5; }
 .sel-rotline { stroke: #FF4A4A; stroke-width: 1; }
+/* Cadenas d'un objet verrouillé (écran seulement) */
+.sel-lock-bg { fill: #fff; stroke: #FF4A4A; stroke-width: 1; }
+.sel-lock-arc { fill: none; stroke: #FF4A4A; stroke-width: 1.4; }
+.sel-lock-body { fill: #FF4A4A; }
 .sel-band { fill: rgba(255, 74, 74, .12); stroke: #FF4A4A; stroke-width: 1; stroke-dasharray: 3 2; }
 .sel-guide { stroke: #3DB8FF; stroke-width: 1; stroke-dasharray: 4 3; }
 /* Les événements sont gérés par page (géométrie) : les calques ne captent rien, sauf l'éditeur de texte. */
@@ -394,6 +398,9 @@ body[data-anim=none] *, body[data-anim=none] *::before, body[data-anim=none] *::
 .prop-ctl .swatch.perso { border-style: dashed; }
 .prop-style { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
 .prop-style button { flex: 1 1 auto; min-width: 0; }
+.prop-lock { display: flex; margin: 2px 0 4px; }
+.prop-lock button { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.prop-lock .ico { width: 14px; height: 14px; }
 .update-now { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .update-now #update-result { min-width: 0; overflow-wrap: anywhere; }
 /* Mise à jour disponible : bandeau discret en bas à droite, hors de la barre de titre (zone de glissement) */

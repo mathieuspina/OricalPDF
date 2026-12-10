@@ -89,7 +89,8 @@
         "id": { "type": "integer", "minimum": 1 },
         "page": { "type": "integer", "minimum": 1 },
         "stableId": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/stableId" }] },
-        "blocId": { "anyOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }] }
+        "blocId": { "anyOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }] },
+        "locked": { "const": true, "description": "Position verrouillée dans l'éditeur (absent = déverrouillé) ; sans effet sur le dessin" }
       },
       "if": { "properties": { "type": { "const": "m-dim" } } },
       "then": { "$ref": "#/$defs/mdim" }

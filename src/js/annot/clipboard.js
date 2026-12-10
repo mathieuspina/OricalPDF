@@ -1,11 +1,11 @@
 // Historique, suppression, presse-papiers, duplication, ordre d'empilement.
 // (Découpé de annotate.js : voir src/js/annotate.js pour l'API publique.)
-import { bus, store } from '../ui.js';
+import { bus, store, toast } from '../ui.js';
 import * as V from '../viewer.js';
 import * as Settings from '../settings.js';
 
 const { DocModel, PdfEdit, Shapes, PDFLib, TextInfo } = window;
-import { clone, hooks } from './common.js';
+import { LOCKED_MSG, clone, hooks, isLocked, unlockedCopy } from './common.js';
 import { changed } from './select.js';
 import { closeEditor } from './texted.js';
 
@@ -14,23 +14,27 @@ import { closeEditor } from './texted.js';
 export async function undo(doc) { closeEditor(doc, true); if (DocModel.undo(doc)) { await V.syncPages(doc); V.syncOcr(doc); changed(doc); } }
 export async function redo(doc) { closeEditor(doc, true); if (DocModel.redo(doc)) { await V.syncPages(doc); V.syncOcr(doc); changed(doc); } }
 
+// Objets verrouillés : jamais supprimés (sélection mixte : seuls les autres le sont, avec un message).
 export function deleteSelected(doc) {
   if (!doc.selection.length) return;
-  DocModel.removeEdits(doc, doc.selection);
+  const ids = doc.selection.filter((id) => !isLocked(DocModel.getEdit(doc, id)));
+  if (ids.length < doc.selection.length) toast(LOCKED_MSG + '.', 2500);
+  if (!ids.length) return;
+  DocModel.removeEdits(doc, ids);
   changed(doc);
 }
 
 let clipboard = null; // { objs: [...] } — partagé entre documents
 
 export function copySelection(doc) {
-  const objs = doc.selection.map((id) => DocModel.getEdit(doc, id)).filter((e) => e && e.type !== 'replace').map((e) => { const c = clone(e); delete c.id; return c; });
+  const objs = doc.selection.map((id) => DocModel.getEdit(doc, id)).filter((e) => e && e.type !== 'replace').map((e) => { const c = unlockedCopy(clone(e)); delete c.id; return c; }); // copie collée : déverrouillée
   if (!objs.length) return false;
   const assets = {};
   for (const o of objs) if (o.imgId && doc.assets.images[o.imgId]) assets[o.imgId] = doc.assets.images[o.imgId];
   clipboard = { objs, pastes: 0, assets };
   return true;
 }
-export function cutSelection(doc) { if (copySelection(doc)) deleteSelected(doc); }
+export function cutSelection(doc) { if (copySelection(doc)) deleteSelected(doc); } // objets verrouillés : copiés, pas retirés
 
 export function pasteObjs(doc, objs, shift) {
   const page = Math.min(doc.page, V.pageCount(doc) - 1);
@@ -59,7 +63,7 @@ export function paste(doc) {
 }
 
 export function duplicateSelection(doc) {
-  const objs = doc.selection.map((id) => DocModel.getEdit(doc, id)).filter((e) => e && e.type !== 'replace').map((e) => { const c = clone(e); delete c.id; return c; });
+  const objs = doc.selection.map((id) => DocModel.getEdit(doc, id)).filter((e) => e && e.type !== 'replace').map((e) => { const c = unlockedCopy(clone(e)); delete c.id; return c; }); // Ctrl+D : copie déverrouillée
   if (!objs.length) return;
   const list = objs.map((c) => Shapes.translate(c, 14, -14));
   for (const h of hooks.beforeAdd) h(doc, list);
@@ -102,8 +106,10 @@ export function screenToPdfDelta(rec, dx, dy) {
 
 export function nudge(doc, dx, dy) {
   if (!doc.selection.length) return;
+  const ids = doc.selection.filter((id) => !isLocked(DocModel.getEdit(doc, id))); // objets verrouillés : immobiles
+  if (!ids.length) { toast(LOCKED_MSG + '.', 2500); return; }
   const recs = V.getPages(doc) || [];
-  DocModel.updateEdits(doc, doc.selection, (e) => { const [px, py] = screenToPdfDelta(recs[e.page], dx, dy); return Shapes.translate(clone(e), px, py); });
+  DocModel.updateEdits(doc, ids, (e) => { const [px, py] = screenToPdfDelta(recs[e.page], dx, dy); return Shapes.translate(clone(e), px, py); });
   changed(doc);
 }
 

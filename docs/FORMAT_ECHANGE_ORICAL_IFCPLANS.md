@@ -130,6 +130,7 @@ Le type v1 `m-dim` est **conservé et étendu**. Pas de nouveau nom de type : un
 | `style` | non | `size`, `color`, `width`, `tick` (`"arrow"` \| `"tick"` \| `"dot"`, défaut `"arrow"`), `extGap` (défaut 2), `extOver` (défaut 4). Si présent, `style.*` prime sur les champs plats |
 | `size`, `color`, `width`, `label` | v1 | conserver à la racine pour compatibilité |
 | `blocId` | non | id court du bloc parent (§6) |
+| `locked` | non | `true` = position verrouillée dans l'éditeur Orical (ni déplacement, ni poignées, ni suppression ; propriétés modifiables). Absent = déverrouillé. Commun à TOUS les objets de l'état v2 ; sans effet sur le dessin ; jamais émis comme modification (`edit`) dans les retouches. Un lecteur qui ne le connaît pas l'ignore |
 
 **Pose en 3 clics (Orical, comme Tekla)** : clic 1 = p1, clic 2 = p2, clic 3 = placement de la ligne de cote (fixe `offset`). Orical ne crée plus que des cotes `"aligned"` (parallèles à p1-p2 ; une cote horizontale ou verticale se pose avec Ortho, F8, qui rend p1-p2 horizontal ou vertical) : ni seuil de 15°, ni touches H / V / A à la création. Orical LIT toujours les trois orientations (`"horizontal"`, `"vertical"`, `"aligned"`) à l'identique (rendu, écriture PDF, état v2, retouches) ; une cote `"horizontal"` / `"vertical"` existante (fichier antérieur ou produite par ifcplans) peut être convertie en `"aligned"` depuis le panneau Propriétés (pas de retour vers H / V). **Échap** annule la pose en cours.
 

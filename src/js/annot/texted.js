@@ -5,7 +5,7 @@ import * as V from '../viewer.js';
 import * as Settings from '../settings.js';
 
 const { DocModel, PdfEdit, Shapes, PDFLib, TextInfo } = window;
-import { extTools, pdfPoint, rgb, rt, scaleOf, svgEl, toPx } from './common.js';
+import { extTools, isLocked, pdfPoint, rgb, rt, scaleOf, svgEl, toPx } from './common.js';
 import { previewPoly } from './drag.js';
 import { afterCreate, fontCss, renderPage } from './render.js';
 import { changed, hitHandle, hitObject } from './select.js';
@@ -183,7 +183,8 @@ export function onPageMouseMove(doc, rec, ev) {
   if ((doc.tool === 'select' || doc.tool === 'add') && !r.drag) {
     const h = hitHandle(doc, rec, ev);
     const CUR = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize', rot: 'grab', p0: 'crosshair', p1: 'crosshair' };
-    rec.div.style.cursor = h ? CUR[h] : hitObject(doc, rec, pdfPoint(rec, ev)) ? 'move' : '';
+    const o = h ? null : hitObject(doc, rec, pdfPoint(rec, ev));
+    rec.div.style.cursor = h ? CUR[h] : o ? (isLocked(o) ? 'default' : 'move') : ''; // objet verrouillé : pas de curseur de déplacement
   }
 }
 

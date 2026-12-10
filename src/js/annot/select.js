@@ -5,7 +5,7 @@ import * as V from '../viewer.js';
 import * as Settings from '../settings.js';
 
 const { DocModel, PdfEdit, Shapes, PDFLib, TextInfo } = window;
-import { hooks, localXY, measure, scaleOf, svgEl, toPx, tolOf } from './common.js';
+import { hooks, isLocked, localXY, measure, scaleOf, svgEl, toPx, tolOf } from './common.js';
 import { renderAll, shown } from './render.js';
 
 // ----------------------------------------------------------------------------- sélection : contours et poignées
@@ -23,6 +23,7 @@ export function outlineCorners(o) {
 // Poignées de l'objet : [{ name, x, y }] en coordonnées PDF.
 export const ROT_OFFSET_PX = 26;
 export function handlesOf(o, scale) {
+  if (isLocked(o)) return []; // position verrouillée : ni redimensionnement, ni rotation, ni points
   if (hooks.handles[o.type]) return hooks.handles[o.type](o, scale); // poignées propres à un type (cote associative)
   const k = Shapes.kindOf(o);
   const out = [];
@@ -75,6 +76,7 @@ export function renderSelection(doc, rec) {
     return el;
   };
   for (const o of objs) {
+    if (isLocked(o)) g.append(padlock(o, f));
     if (o.type === 'line' || o.type === 'arrow') continue;
     g.append(path(outlineCorners(o), 'sel-outline'));
   }
@@ -108,6 +110,21 @@ export function renderSelection(doc, rec) {
     if (h.title) { const t = svgEl('title'); t.textContent = h.title; el.append(t); }
     g.append(el);
   }
+}
+
+// Petit cadenas (écran seulement, jamais écrit) au coin haut-droit, VU, du cadre de sélection d'un objet verrouillé.
+export function padlock(o, f) {
+  const pts = (o.type === 'line' || o.type === 'arrow' ? (() => { const b = Shapes.bounds(o, measure); return [[b.x0, b.y0], [b.x1, b.y1], [b.x0, b.y1], [b.x1, b.y0]]; })() : outlineCorners(o)).map((p) => f(p[0], p[1]));
+  const x = Math.max(...pts.map((p) => p[0])) + 3, y = Math.min(...pts.map((p) => p[1])) - 15;
+  const g = svgEl('g');
+  g.setAttribute('class', 'sel-lock');
+  g.setAttribute('transform', `translate(${x},${y})`);
+  const t = svgEl('title'); t.textContent = 'Position verrouillée (Ctrl+L pour déverrouiller)';
+  const bg = svgEl('rect'); bg.setAttribute('x', -1); bg.setAttribute('y', -1); bg.setAttribute('width', 14); bg.setAttribute('height', 14); bg.setAttribute('rx', 3); bg.setAttribute('class', 'sel-lock-bg');
+  const arc = svgEl('path'); arc.setAttribute('d', 'M3.5 6V4.5a2.5 2.5 0 0 1 5 0V6'); arc.setAttribute('class', 'sel-lock-arc');
+  const body = svgEl('rect'); body.setAttribute('x', 2); body.setAttribute('y', 6); body.setAttribute('width', 8); body.setAttribute('height', 6); body.setAttribute('rx', 1); body.setAttribute('class', 'sel-lock-body');
+  g.append(t, bg, arc, body);
+  return g;
 }
 
 export function hitHandle(doc, rec, ev) {

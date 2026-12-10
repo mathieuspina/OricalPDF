@@ -283,6 +283,35 @@ async function pixels(bytes) { const im = await loadImage(Buffer.from(bytes)); c
     check('aucun ancien flux dédié ni état dans le fichier écrit', scan(out, 'OricalPDF BMC').hits.length === 0 && scan(out, '"edits"').hits.length === 0);
   }
 
+  console.log('8. Position verrouillée (locked) : aller-retour, rendu inchangé');
+  {
+    const E = number(set(0, 60, 120, 1));
+    const L = E.map((e, i) => (i % 2 === 0 ? Object.assign({}, e, { locked: true }) : e)); // un objet sur deux, tous types confondus
+    L[1].locked = false; L[3].locked = 'oui'; // valeurs autres que true : écrites comme « absent »
+    const st = ES.build({ pages: 1, edits: L, measure: { scales: {}, unit: 'm', precision: 2 } });
+    check('état écrit : locked: true seulement sur les objets verrouillés, absent ailleurs (false / autre valeur retirés)',
+      st.edits.every((x, i) => (i % 2 === 0 ? x.locked === true : !('locked' in x))), st.edits.map((x) => x.locked));
+    const raw = JSON.parse(ES.serialize(st));
+    raw.edits[1].locked = 1; // valeur étrangère dans un fichier : ignorée à la lecture
+    const rd = ES.parse(JSON.stringify(raw));
+    check('état relu : verrouillés relus (cote comprise), valeur étrangère ignorée', rd.ok && rd.state.edits.every((x, i) => (i % 2 === 0 ? x.locked === true : !('locked' in x))) && rd.state.edits.find((x) => x.type === 'm-dim').locked === true,
+      rd.ok && rd.state.edits.map((x) => x.locked));
+    const Lk = number(E.map((e) => Object.assign({}, e, { locked: true })));
+    const flat = (await save(orig, E, { n: 3, editable: false })).out;
+    const w = await save(orig, Lk, { n: 3 });
+    check('rendu pdf.js : objets verrouillés dessinés exactement comme les autres (aucun cadenas écrit)', same(diff(await renderAll(flat, 1), await renderAll(w.out, 1))));
+    const r = await EP.read(PDFLib, w.out);
+    check('fichier modifiable relu : tous les objets verrouillés, mêmes objets', r.status === 'ok' && r.state.edits.length === Lk.length && r.state.edits.every((x) => x.locked === true)
+      && JSON.stringify(r.state.edits) === JSON.stringify(Lk), r.status);
+    const again = await save(r.base, r.state.edits.map((x, i) => { const c = Object.assign({}, x); if (i === 0) delete c.locked; return c; }), { n: 3, images: imagesOf(r), purge: true });
+    const r2 = await EP.read(PDFLib, again.out);
+    check('réenregistré après déverrouillage d\'un objet : déverrouillé relu, les autres toujours verrouillés', r2.status === 'ok' && !('locked' in r2.state.edits[0]) && r2.state.edits.slice(1).every((x) => x.locked === true), r2.status);
+    // Un ancien Orical (1.6.0) lisait l'état v2 en recopiant chaque objet sans le connaître : simulé par la lecture sans normalisation.
+    const old = JSON.parse(ES.serialize(st)).edits.map((x) => Object.assign({}, x, { page: x.page - 1 }));
+    check('ancien Orical : champ inconnu sans effet sur le dessin (primitives identiques avec ou sans locked)',
+      old.every((x) => { const y = Object.assign({}, x); delete y.locked; return JSON.stringify(Shapes.primitives(x, measure, { measure: { scales: {}, unit: 'm', precision: 2 } })) === JSON.stringify(Shapes.primitives(y, measure, { measure: { scales: {}, unit: 'm', precision: 2 } })); }));
+  }
+
   console.log('7. Plan A0 vectoriel dense (40 000 traits), 312 objets');
   {
     const a0 = await a0dense();

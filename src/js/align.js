@@ -1,6 +1,7 @@
 // Alignement des objets sélectionnés (tous types : champs, formes, textes, tampons…) : à gauche, centrés, à droite, en haut, au milieu, en bas,
 // tels qu'ils sont VUS à l'écran (page pivotée comprise). Référence = l'ensemble des objets de la page du premier objet sélectionné ; les objets
-// des autres pages ne bougent pas. UNE étape d'historique.
+// des autres pages ne bougent pas. Objets VERROUILLÉS : ils ne bougent pas et, s'il y en a, la
+// référence est leur ensemble (les autres s'alignent sur eux). UNE étape d'historique.
 import { bus, toast } from './ui.js';
 import * as V from './viewer.js';
 import * as A from './annotate.js';
@@ -26,7 +27,9 @@ export function align(doc, mode) {
   const rec = V.getPages(doc)[page];
   if (!rec || !rec.vp) return false;
   const boxes = new Map(same.map((e) => [e.id, screenBox(rec, e)]));
-  const all = [...boxes.values()];
+  const locked = same.filter(A.isLocked);
+  if (locked.length === same.length) { toast(A.LOCKED_MSG + '.', 2500); return false; }
+  const all = (locked.length ? locked : same).map((e) => boxes.get(e.id)); // référence
   const L = Math.min(...all.map((b) => b.l)), R = Math.max(...all.map((b) => b.r)), T = Math.min(...all.map((b) => b.t)), B = Math.max(...all.map((b) => b.b));
   const delta = (b) => {
     if (mode === 'left') return [L - b.l, 0];
@@ -38,6 +41,7 @@ export function align(doc, mode) {
   };
   const moves = new Map();
   for (const e of same) {
+    if (A.isLocked(e)) continue; // immobile
     const [dx, dy] = delta(boxes.get(e.id));
     if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) continue;
     const p0 = rec.vp.convertToPdfPoint(0, 0), p1 = rec.vp.convertToPdfPoint(dx, dy);

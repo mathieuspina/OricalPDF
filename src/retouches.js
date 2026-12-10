@@ -19,7 +19,7 @@
   const eq = (a, b) => Math.abs(a - b) <= EPS;
   // jamais exportés : zones de caviardage (jamais écrites) ; champs internes
   const SKIP_TYPES = new Set(['redact']);
-  const IGNORED = new Set(['id', 'page']);
+  const IGNORED = new Set(['id', 'page', 'locked']); // locked : verrouillage de la position dans l'éditeur, pas une retouche du plan
 
   // Champs de position d'un objet (contrat : add → x, y, rot ; callout → x, y, tip ; m-dim → p1, p2, offset, textOffset ; autres :
   // ce qui place l'objet).

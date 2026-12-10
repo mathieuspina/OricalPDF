@@ -83,6 +83,7 @@ function addHole(doc, pageIdx, pts) {
   const areas = doc.edits.filter((e) => e.type === 'm-area' && e.page === pageIdx && inside(e.points, pts[0]));
   const target = areas[areas.length - 1];
   if (!target) { toast('Le trou doit commencer à l\'intérieur d\'une surface mesurée.', 4000); return; }
+  if (A.isLocked(target)) { toast(A.LOCKED_MSG + '.', 2500); return; } // surface verrouillée : géométrie figée
   DocModel.updateEdits(doc, [target.id], (e) => ({ holes: [...(e.holes || []), pts] }));
   A.changed(doc);
 }
