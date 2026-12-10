@@ -136,7 +136,8 @@
     if (method === 'masque') {
       const [x0, y0, x1, y1] = bloc.bbox;
       let emb = null;
-      if (T) emb = await out.embedPage(src.getPage(pageIndex), { left: x0, bottom: y0, right: x1, top: y1 });
+      // page sans /Contents (vierge) : rien à reporter (pdf-lib refuse embedPage)
+      if (T && src.getPage(pageIndex).node.get(PDFName.of('Contents'))) emb = await out.embedPage(src.getPage(pageIndex), { left: x0, bottom: y0, right: x1, top: y1 });
       pg.drawRectangle({ x: x0, y: y0, width: x1 - x0, height: y1 - y0, color: rgb(1, 1, 1), borderWidth: 0 });
       if (emb) { const p = Blocs.apply(T, [x0, y0]); pg.drawPage(emb, { x: p[0], y: p[1], xScale: T[0], yScale: T[3] }); }
     }

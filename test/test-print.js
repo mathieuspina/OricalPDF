@@ -105,6 +105,16 @@ async function exactCase(label, wmm, hmm, o, expectLen) {
   near(sz.width, pl.sheet.w, 1e-9, label + ' : largeur de page'); near(sz.height, pl.sheet.h, 1e-9, label + ' : hauteur de page');
 }
 (async () => {
+  { // page vierge sans /Contents (Nouveau PDF, page vierge insérée) : feuille blanche, pas d'erreur « Can't embed page with missing Contents »
+    const d = await PDFLib.PDFDocument.create(); d.addPage([mm(210), mm(297)]); const p2 = d.addPage([mm(210), mm(297)]);
+    p2.drawLine({ start: { x: 10, y: 10 }, end: { x: 110, y: 10 }, thickness: 1 });
+    const blankSrc = await d.save();
+    const infos = await C.pageInfos(PDFLib, blankSrc);
+    const sheets = infos.map((inf, i) => { const pl = L.planSheet([inf], { paperW: 210, paperH: 297, mode: 'actual', center: true }); return { w: pl.sheet.w, h: pl.sheet.h, items: [Object.assign({ page: i }, pl.items[0])] }; });
+    const out = await PDFLib.PDFDocument.load(await C.compose(PDFLib, blankSrc, sheets));
+    assert.strictEqual(out.getPageCount(), 2, 'page vierge : 2 feuilles');
+    console.log('  ok   page vierge sans contenu : feuille blanche, page suivante imprimée');
+  }
   await exactCase('A4', 210, 297, { paperW: 210, paperH: 297, mode: 'actual', center: true }, () => 100);
   await exactCase('A3', 297, 420, { paperW: 297, paperH: 420, mode: 'actual', center: true }, () => 100);
   await exactCase('A1', 594, 841, { paperW: 594, paperH: 841, mode: 'actual', center: true }, () => 100);

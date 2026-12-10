@@ -10,6 +10,7 @@ Pour la mise à jour d'un poste, voir [RELEASING.md](RELEASING.md#mettre-à-jour
 - Couleurs : sous chaque choix de couleur, Noir, Blanc et 5 couleurs personnelles (au départ bleu, rouge, vert, orange, jaune), réglables dans Réglages > Palette des annotations ou par clic droit sur une pastille (« Remplacer par la couleur actuelle ») ; conservées entre les sessions et les mises à jour.
 - Textes, notes et légendes : « Copier le style » / « Coller le style » dans le panneau Propriétés (Ctrl+Maj+C / Ctrl+Maj+V) : police, taille, gras, italique, souligné, couleurs, alignement, fond, bordure, ombre, opacité ; sur plusieurs objets à la fois, d'un onglet à l'autre, annulable en une fois.
 - Annotations : verrouiller la position d'un objet (Ctrl+L ou panneau Propriétés > Position), quel que soit son type : il reste sélectionnable et modifiable (texte, couleur…) mais ne se déplace plus, n'a plus de poignées et ne se supprime ni par Suppr ni par la gomme ; un cadenas l'indique. Conservé dans les PDF « Modifiables ».
+- Impression : une page vierge sans annotation (page insérée par « Page vierge » ou d'un nouveau PDF) faisait échouer l'impression (« Can't embed page with missing Contents ») ; elle sort maintenant en feuille blanche.
 
 ## 1.6.0 — 2026-12-03
 - Cotes : nouvelle cote de plan en 3 clics, associée à ses deux points (déplacer un point recalcule la valeur) ; H / V / A imposent l'orientation, poignées pour déplacer les points, la ligne de cote et le texte, double-clic pour un texte forcé.

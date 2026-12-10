@@ -41,6 +41,9 @@
       const page = out.addPage([sh.w, sh.h]);
       for (const it of sh.items) {
         const sp = srcPages[it.page];
+        // Page vierge sans /Contents (Nouveau PDF, page vierge insérée, sans annotation) : rien à dessiner, la feuille reste blanche
+        // (pdf-lib refuse embedPage : « Can't embed page with missing Contents »).
+        if (!sp.node.get(PDFLib.PDFName.of('Contents'))) continue;
         let emb = embedded.get(it.page);
         if (!emb) {
           const b = boxOf(sp);
